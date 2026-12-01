@@ -39,3 +39,27 @@ test('counter rejects invalid submissions without affecting the aggregate', asyn
   const response = await visits(new Request(url), db, origin, {}, beforeMidnight);
   assert.deepEqual(await response.json(), { day: '2026-12-01', today: 0, total: 0 });
 });
+
+test('unique today and total deduplicate concurrent requests, retries and repeat visits across days', async () => {
+  const db = localDatabase();
+  const unique = url + '?v=2';
+  const record = async (token, time) => {
+    const response = await visits(new Request(unique, {
+      method: 'POST', headers: { Origin: origin }, body: token,
+    }), db, origin, {}, time);
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const first = { day: '2026-12-01', today: 1, total: 1 };
+  const duplicates = await Promise.all(Array.from({ length: 6 }, () => record(firstId, beforeMidnight)));
+  for (const count of duplicates) assert.deepEqual(count, first);
+  assert.deepEqual(await record(secondId, beforeMidnight), { day: '2026-12-01', today: 2, total: 2 });
+  const afterBoundary = await visits(new Request(unique), db, origin, {}, afterMidnight);
+  assert.deepEqual(await afterBoundary.json(), { day: '2026-12-02', today: 0, total: 2 });
+  const nextDay = { day: '2026-12-02', today: 1, total: 2 };
+  assert.deepEqual(await record(firstId, afterMidnight), nextDay);
+  await record(firstId, beforeMidnight);
+  assert.deepEqual(await record(firstId, afterMidnight), nextDay);
+  const saved = db.prepare('SELECT token_hash FROM visit_browsers').first().token_hash;
+  assert.match(saved, /^[0-9a-f]{64}$/);
+});
