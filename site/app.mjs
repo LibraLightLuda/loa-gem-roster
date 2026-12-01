@@ -1,4 +1,4 @@
-import { calculate, rankLabel, SLOT_COUNT } from './calculator.mjs?v=1.3.0';
+import { calculate, rankLabel, SLOT_COUNT, transferInventory } from './calculator.mjs?v=1.4.0';
 
 const byId = id => document.getElementById(id);
 const nameInput = byId('name');
@@ -79,39 +79,77 @@ function showMessage(text = '', problem = false) {
   message.classList.toggle('problem', problem);
 }
 
-function render() {
+const formatCount = value => value.toLocaleString('ko-KR');
+const rankName = rank => rank > 10 ? `${rank - 10}성휘` : `${rank}광휘`;
+const rankIcon = rank => rank > 10 ? gemIcon('성휘', rank - 10) : gemIcon('광휘', rank);
+const groupText = ([rank, count]) => `${rankName(rank)} × ${formatCount(count)}`;
+const rankedGroups = counts => counts.map((count, rank) => [rank, count]).filter(([, count]) => count > 0).reverse();
+
+function showGroups(id, label, groups) {
+  const line = byId(id);
+  line.hidden = !groups.length;
+  const heading = document.createElement('b');
+  heading.textContent = label;
+  line.replaceChildren(heading, ...groups.map(pair => {
+    const group = document.createElement('span');
+    group.className = 'gem-group';
+    group.append(rankIcon(pair[0]), document.createTextNode(groupText(pair)));
+    return group;
+  }));
+}
+
+function render(reveal = false) {
   const characters = current?.characters ?? [];
   const equipped = characters.flatMap(character => character.gems);
   const restored = quantity(equipped.filter(gem => gem.adjustment === 'restorable'));
   const converted = quantity(equipped.filter(gem => gem.adjustment === 'bound8'));
   const selectedLevel = characters.find(character => character.name === current?.name)?.itemLevel;
   const peak = peakMode.checked;
-  const { floor, slots, excluded } = calculate([...equipped, ...entered], true, peak);
+  const input = [...equipped, ...entered];
+  const { floor, slots, excluded } = calculate(input, true, peak);
+  const { counts } = transferInventory(input);
   const filled = slots.filter(Boolean).length;
   const unknown = characters.reduce((sum, character) => sum + character.unknown, 0);
   const missing = current?.unavailable?.length ?? 0;
   const incomplete = unknown || missing || (current && !current.rosterKnown);
   byId('scope').textContent = current ? `${current.name} · ${current.server}${selectedLevel ? ` · 아이템 Lv. ${selectedLevel}` : ''}${incomplete ? ' · 일부 확인' : ''}`
     : entered.length ? '직접 입력 · 11슬롯 결과' : '11슬롯 결과';
-  let title = '검색하면 여기에 표시돼요';
-  if (filled && peak) title = `최고 ${rankLabel(slots[0])}`;
-  else if (floor) title = `11슬롯 모두 ${rankLabel(floor)} 이상`;
-  else if (filled) title = `${filled}슬롯을 채울 수 있어요`;
-  else if (current || entered.length) title = '집계된 보석으로 채울 수 있는 슬롯이 없어요';
-  byId('result-title').textContent = title;
-  byId('coverage').firstChild.textContent = `${filled} `;
-  byId('slots').replaceChildren(...slots.map(rank => {
-    const li = document.createElement('li');
-    li.className = `slot ${rank > 10 ? 'high' : rank ? '' : 'empty'}`;
-    const image = rank > 10 ? gemIcon('성휘', rank - 10) : gemIcon(rank ? '광휘' : '', rank);
-    li.append(image, document.createTextNode(rankLabel(rank)));
-    return li;
-  }));
-  const plan = byId('plan');
-  const ranks = new Map();
-  for (const rank of slots.filter(Boolean)) ranks.set(rank, (ranks.get(rank) ?? 0) + 1);
-  plan.hidden = !filled;
-  plan.textContent = [...ranks].map(([rank, count]) => `${rankLabel(rank)} ×${count}`).join(' · ');
+  const hasInput = Boolean(current || entered.length);
+  const reserved = counts.map(() => 0);
+  for (const rank of slots) if (rank) reserved[rank]++;
+  const groups = rankedGroups(reserved);
+  const leftovers = counts.slice();
+  // Reserve the selected slots before carrying unused gems to their highest level.
+  for (let rank = 1; rank < leftovers.length; rank++) {
+    leftovers[rank] -= reserved[rank];
+    if (rank === leftovers.length - 1) break;
+    const ratio = rank === 11 ? 2 : 3;
+    leftovers[rank + 1] += Math.floor(leftovers[rank] / ratio);
+    leftovers[rank] %= ratio;
+  }
+  const title = byId('result-title');
+  title.textContent = filled ? groupText(groups[0]) : hasInput ? '합성 가능한 보석이 없어요' : '보석 수량을 입력해 주세요';
+  title.parentElement.classList.toggle('empty', !filled);
+  byId('lead-icon').replaceChildren(...(filled ? [rankIcon(groups[0][0])] : []));
+  byId('coverage').textContent = hasInput
+    ? `${peak ? '고점 우선' : '균등 배분'} · ${filled} / ${SLOT_COUNT}슬롯${floor ? ` · 최저 ${rankName(floor)}` : ''}`
+    : '최대 11슬롯을 낮은 레벨부터 고르게 채웁니다.';
+  showGroups('slots', '함께 장착', groups.slice(1));
+  showGroups('remainder', '장착 후 남음', rankedGroups(leftovers));
+  byId('scope').hidden = !current;
+  byId('process').hidden = !hasInput;
+  const originals = new Map();
+  for (const gem of input) {
+    const label = gem.adjustment === 'bound8' ? '귀속 8광휘' : `${gem.level}${gem.type}`;
+    originals.set(label, (originals.get(label) ?? 0) + (gem.quantity ?? 1));
+  }
+  byId('original').textContent = [...originals].map(([label, n]) => `${label} × ${formatCount(n)}`).join(' · ') || '없음';
+  byId('transferred').textContent = rankedGroups(counts).map(groupText).join(' · ') || '없음';
+  byId('final-groups').textContent = groups.map(groupText).join(' · ') || '없음';
+  byId('manual-hint').hidden = !current || current === demo;
+  byId('manual-hint').textContent = current ? `${current.name} 원정대에 추가합니다. 미장착 보석만 입력하세요.` : '';
+  byId('partial').hidden = !incomplete;
+  byId('partial').textContent = incomplete ? '일부 공개 정보를 확인하지 못했습니다. 계산 과정에서 확인하세요.' : '';
 
   const notes = [];
   if (current && !current.rosterKnown) notes.push('공개 원정대 목록을 확인할 수 없어 검색한 캐릭터만 합산했습니다.');
@@ -125,13 +163,13 @@ function render() {
   byId('summary').hidden = !notes.length;
   const adjustment = byId('gem-adjustment');
   adjustment.hidden = !restored && !converted;
-  const counts = [];
-  if (restored) counts.push(`복원 가능한 광휘 ${restored}개`);
+  const adjustments = [];
+  if (restored) adjustments.push(`복원 가능한 광휘 ${restored}개`);
   if (converted) {
     const characterCount = characters.filter(character => character.gems.some(gem => gem.adjustment === 'bound8')).length;
-    counts.push(`귀속 광휘 8레벨 → 거래 가능 7레벨 ${converted}개 (${characterCount}명)`);
+    adjustments.push(`귀속 광휘 8레벨 → 거래 가능 7레벨 ${converted}개 (${characterCount}명)`);
   }
-  byId('adjustment-counts').textContent = counts.join(' · ');
+  byId('adjustment-counts').textContent = adjustments.join(' · ');
   byId('conversion-note').hidden = !converted;
   byId('breakdown').hidden = !characters.length;
   byId('totals').textContent = `· ${characters.length}명 · 계산 반영 ${quantity(equipped)}개`;
@@ -173,6 +211,9 @@ function render() {
     row.append(heading, detail);
     return row;
   }));
+  if (reveal && hasInput && (results.getBoundingClientRect().top < 0 || title.getBoundingClientRect().bottom > window.innerHeight)) {
+    results.scrollIntoView({ block: 'start' });
+  }
 }
 
 function setBusy(busy) {
@@ -203,8 +244,8 @@ search.addEventListener('submit', async event => {
     if (request.signal.aborted) return;
     current = data;
     rememberSearch(data.name);
-    render();
     showMessage();
+    render(true);
   } catch (error) {
     if (!request.signal.aborted) {
       const generic = error instanceof TypeError || error instanceof SyntaxError || error.name === 'TimeoutError';
@@ -220,7 +261,7 @@ byId('demo').addEventListener('click', () => {
   setBusy(false);
   current = demo;
   showMessage();
-  render();
+  render(true);
 });
 
 function addRow(focus = false) {
@@ -255,15 +296,22 @@ function addRow(focus = false) {
     if (!rows.children.length) addRow();
     byId('add').focus();
   });
-  row.append(preview, type, level, count, remove);
+  const typeField = document.createElement('div');
+  typeField.className = 'type-field';
+  typeField.append(preview, type);
+  row.append(typeField, level, count, remove);
   rows.append(row);
   if (focus) type.focus();
 }
 
-byId('manual-link').addEventListener('click', () => {
-  manual.open = true;
-  manual.querySelector('input').focus();
-});
+function chooseMode(isManual) {
+  manual.hidden = !isManual;
+  byId('lookup').hidden = isManual;
+  byId('manual-link').setAttribute('aria-pressed', String(isManual));
+  byId('search-link').setAttribute('aria-pressed', String(!isManual));
+}
+byId('manual-link').addEventListener('click', () => chooseMode(true));
+byId('search-link').addEventListener('click', () => chooseMode(false));
 byId('add').addEventListener('click', () => addRow(true));
 byId('manual-form').addEventListener('submit', event => {
   event.preventDefault();
@@ -274,7 +322,7 @@ byId('manual-form').addEventListener('submit', event => {
   }).filter(gem => gem.quantity > 0);
   byId('manual-controls').hidden = false;
   byId('manual-status').textContent = `직접 입력 ${quantity(entered).toLocaleString('ko-KR')}개 적용`;
-  render();
+  render(true);
 });
 byId('reset').addEventListener('click', () => {
   entered = [];
@@ -283,7 +331,7 @@ byId('reset').addEventListener('click', () => {
   byId('manual-controls').hidden = true;
   render();
 });
-peakMode.addEventListener('change', render);
+peakMode.addEventListener('change', () => render());
 renderRecent();
 addRow();
 render();
