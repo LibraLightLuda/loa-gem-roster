@@ -1,4 +1,4 @@
-import { calculate, rankLabel, SLOT_COUNT } from './calculator.mjs?v=1.4.1';
+import { calculate, prepareInventory, rankLabel, SLOT_COUNT, transferRank } from './calculator.mjs?v=1.5.0';
 
 const byId = id => document.getElementById(id);
 const nameInput = byId('name');
@@ -13,6 +13,10 @@ const results = byId('results');
 const peakMode = byId('peak-mode');
 const manual = byId('manual');
 const rows = byId('rows');
+const combine = byId('combine');
+const combineForm = byId('combine-form');
+const combineName = byId('combine-name');
+const combineButton = combineForm.querySelector('button');
 const types = ['광휘', '겁화', '작열', '멸화', '홍염', '성휘'];
 const endpoint = ['127.0.0.1', 'localhost'].includes(location.hostname)
   ? '/api/roster' : 'https://loa-gem-roster-kr.chrcra89.chatgpt.site/api/roster';
@@ -26,8 +30,10 @@ const demo = {
   ],
 };
 let current = null;
+let additionalRosters = [];
 let entered = [];
 let activeLookup;
+let activeCombine;
 let recentNames = [];
 const quantity = gems => gems.reduce((total, gem) => total + (gem.quantity ?? 1), 0);
 
@@ -73,26 +79,96 @@ function gemIcon(type, level) {
   return image;
 }
 
-function showMessage(text = '', problem = false) {
-  message.textContent = text;
-  message.hidden = !text;
-  message.classList.toggle('problem', problem);
+function showMessage(text = '', problem = false, target = message) {
+  target.textContent = text;
+  target.hidden = !text;
+  target.classList.toggle('problem', problem);
+}
+
+function conversionLabel(gem) {
+  const rank = transferRank(gem);
+  if (!rank) return '';
+  if (gem.adjustment === 'bound8') return '귀속 광휘 8레벨 → 거래 가능 광휘 7레벨';
+  const original = `${gem.type} ${gem.level}레벨`;
+  if (gem.adjustment === 'restorable') return `조율 광휘 ${gem.level}레벨 → 복원 후 거래 가능 광휘 ${gem.level}레벨`;
+  if (gem.type === '광휘' || gem.type === '성휘') return '';
+  return `${original} → ${rankLabel(rank)}`;
+}
+
+function renderConversions(gems, legacyTransferred) {
+  const priority = { bound8: 0, restorable: 1 };
+  const conversions = new Map();
+  for (const gem of gems) {
+    const label = conversionLabel(gem);
+    if (!label) continue;
+    const item = conversions.get(label) ?? { count: 0, priority: priority[gem.adjustment] ?? 2 };
+    item.count += gem.quantity ?? 1;
+    conversions.set(label, item);
+  }
+  if (legacyTransferred) {
+    conversions.set('멸화·홍염 1~2레벨 → 3레벨로 합성 → 광휘 1레벨', { count: legacyTransferred, priority: 3 });
+  }
+  const ordered = [...conversions].sort(([, first], [, second]) => first.priority - second.priority);
+  const rows = ordered.map(([label, { count }]) => {
+    const row = document.createElement('li');
+    const total = document.createElement('b');
+    total.textContent = `${count.toLocaleString('ko-KR')}개`;
+    row.append(document.createTextNode(`${label} `), total);
+    return row;
+  });
+  byId('gem-adjustment').hidden = !rows.length;
+  byId('conversion-note').hidden = !gems.some(gem => gem.adjustment === 'bound8');
+  byId('adjustment-counts').replaceChildren(...rows);
+}
+
+function rosterNames(roster) {
+  return new Set([roster.name, ...roster.characters.map(character => character.name), ...roster.unavailable]
+    .map(name => name.normalize('NFC').toLowerCase()));
+}
+
+function renderCombinedRosters() {
+  combine.hidden = !current || current === demo;
+  const count = byId('combine-count');
+  count.hidden = !additionalRosters.length;
+  count.textContent = additionalRosters.length ? `${additionalRosters.length}개 추가됨` : '';
+  const list = byId('combined-rosters');
+  list.hidden = !additionalRosters.length;
+  list.replaceChildren(...additionalRosters.map(roster => {
+    const row = document.createElement('li');
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'text-btn';
+    remove.textContent = '제외';
+    remove.setAttribute('aria-label', `${roster.name} 원정대 제외`);
+    remove.addEventListener('click', () => {
+      additionalRosters = additionalRosters.filter(item => item !== roster);
+      render();
+      combine.querySelector('summary').focus();
+      showMessage(`${roster.name} 원정대를 합산에서 제외했습니다.`, false, byId('combine-status'));
+    });
+    row.append(document.createTextNode(`${roster.name} · ${roster.server}`), remove);
+    return row;
+  }));
 }
 
 function render() {
-  const characters = current?.characters ?? [];
+  const rosters = current ? [current, ...additionalRosters] : [];
+  const characters = rosters.flatMap(roster => roster.characters);
   const equipped = characters.flatMap(character => character.gems);
-  const restored = quantity(equipped.filter(gem => gem.adjustment === 'restorable'));
-  const converted = quantity(equipped.filter(gem => gem.adjustment === 'bound8'));
-  const selectedLevel = characters.find(character => character.name === current?.name)?.itemLevel;
+  const selectedLevel = current?.characters.find(character => character.name === current.name)?.itemLevel;
   const peak = peakMode.checked;
-  const { floor, slots, excluded } = calculate([...equipped, ...entered], true, peak);
+  const gems = [...equipped, ...entered];
+  const { floor, slots, excluded } = calculate(gems, true, peak);
   const filled = slots.filter(Boolean).length;
   const unknown = characters.reduce((sum, character) => sum + character.unknown, 0);
-  const missing = current?.unavailable?.length ?? 0;
-  const incomplete = unknown || missing || (current && !current.rosterKnown);
-  byId('scope').textContent = current ? `${current.name} · ${current.server}${selectedLevel ? ` · 아이템 Lv. ${selectedLevel}` : ''}${incomplete ? ' · 일부 확인' : ''}`
+  const missing = rosters.reduce((sum, roster) => sum + roster.unavailable.length, 0);
+  const partialRosters = rosters.filter(roster => !roster.rosterKnown);
+  const incomplete = unknown || missing || partialRosters.length;
+  const scope = current ? `${current.name} · ${current.server}${selectedLevel ? ` · 아이템 Lv. ${selectedLevel}` : ''}`
     : entered.length ? '직접 입력 · 11슬롯 결과' : '11슬롯 결과';
+  byId('scope').textContent = scope
+    + (additionalRosters.length ? ` · ${rosters.length}개 원정대 합산` : '')
+    + (incomplete ? ' · 일부 확인' : '');
   let title = '검색하면 여기에 표시돼요';
   if (filled && peak) title = `최고 ${rankLabel(slots[0])}`;
   else if (floor) title = `11슬롯 모두 ${rankLabel(floor)} 이상`;
@@ -114,71 +190,97 @@ function render() {
   plan.textContent = [...ranks].map(([rank, count]) => `${rankLabel(rank)} ×${count}`).join(' · ');
 
   const notes = [];
-  if (current && !current.rosterKnown) notes.push('공개 원정대 목록을 확인할 수 없어 검색한 캐릭터만 합산했습니다.');
+  if (partialRosters.length) notes.push(`${partialRosters.map(roster => roster.name).join(', ')}의 원정대 목록을 확인할 수 없어 각 검색 캐릭터만 반영했습니다.`);
   if (missing) notes.push(`캐릭터 ${missing}명의 정보를 가져오지 못했습니다.`);
   if (unknown) notes.push(`보석 ${unknown}개의 거래 가능 여부 또는 종류를 확인하지 못했습니다.`);
   if (excluded) notes.push(`3레벨까지 합성할 수 없는 1~2레벨 멸화·홍염 ${excluded}개를 제외했습니다.`);
   if (peak && floor) notes.push(`11슬롯을 채운 구성에서 가장 낮은 보석은 ${rankLabel(floor)}입니다.`);
   else if (peak && filled) notes.push(`보유 보석으로 채울 수 있는 ${filled}슬롯을 확보한 구성입니다.`);
-  if (current !== demo) notes.push('자동 집계 범위는 같은 서버의 공개 장착 보석입니다. 미장착 보석은 직접 입력해 합산할 수 있어요.');
+  if (current !== demo) notes.push('각 닉네임의 서버에 있는 원정대 공개 장착 보석을 집계합니다. 미장착 보석은 직접 입력해 합산할 수 있어요.');
   byId('summary').textContent = notes.join(' ');
   byId('summary').hidden = !notes.length;
-  const adjustment = byId('gem-adjustment');
-  adjustment.hidden = !restored && !converted;
-  const counts = [];
-  if (restored) counts.push(`복원 가능한 광휘 ${restored}개`);
-  if (converted) {
-    const characterCount = characters.filter(character => character.gems.some(gem => gem.adjustment === 'bound8')).length;
-    counts.push(`귀속 광휘 8레벨 → 거래 가능 7레벨 ${converted}개 (${characterCount}명)`);
-  }
-  byId('adjustment-counts').textContent = counts.join(' · ');
-  byId('conversion-note').hidden = !converted;
+  renderConversions(gems, prepareInventory(gems).legacyTransferred);
+  renderCombinedRosters();
   byId('breakdown').hidden = !characters.length;
   byId('totals').textContent = `· ${characters.length}명 · 계산 반영 ${quantity(equipped)}개`;
-  byId('roster-list').replaceChildren(...[...characters, ...(current?.unavailable ?? []).map(name => ({ name }))].map(character => {
-    const row = document.createElement('div');
-    row.className = 'roster-row';
-    const heading = document.createElement('span');
-    heading.className = 'roster-character';
-    heading.append(document.createTextNode(character.name));
-    if (character.itemLevel) {
-      const level = document.createElement('small');
-      level.textContent = `아이템 Lv. ${character.itemLevel}`;
-      heading.append(level);
-    }
-    const detail = document.createElement('div');
-    detail.className = 'roster-gems';
-    const groups = new Map();
-    for (const gem of character.gems ?? []) {
-      const original = `${gem.type} ${gem.level}레벨`;
-      const key = gem.adjustment === 'bound8' ? '귀속 광휘 8레벨 → 거래 가능 7레벨'
-        : gem.adjustment === 'restorable' ? `${original} (복원 가능)` : original;
-      const group = groups.get(key) ?? { ...gem, count: 0 };
-      group.count += gem.quantity ?? 1;
-      groups.set(key, group);
-    }
-    for (const [key, gem] of groups) {
-      const group = document.createElement('span');
-      const image = gemIcon(gem.type, gem.level);
-      if (image.tagName === 'IMG') image.loading = 'lazy';
-      group.append(image, document.createTextNode(`${key} ×${gem.count}`));
-      detail.append(group);
-    }
-    const status = character.gems ? [
-      !groups.size ? '계산 반영 0개' : '',
-      character.excluded ? `거래 불가 제외 ${character.excluded}개` : '',
-      character.unknown ? `확인 불가 ${character.unknown}개` : '',
-    ].filter(Boolean).join(' · ') : '조회 실패';
-    if (status) detail.append(document.createTextNode(status));
-    row.append(heading, detail);
-    return row;
+  byId('roster-list').replaceChildren(...rosters.flatMap(roster => {
+    const rows = [...roster.characters, ...roster.unavailable.map(name => ({ name }))].map(renderCharacter);
+    if (rosters.length === 1) return rows;
+    const heading = document.createElement('h3');
+    heading.className = 'roster-heading';
+    heading.textContent = `${roster.name} 원정대 · ${roster.server}`;
+    return [heading, ...rows];
   }));
+}
+
+function renderCharacter(character) {
+  const row = document.createElement('div');
+  row.className = 'roster-row';
+  const heading = document.createElement('span');
+  heading.className = 'roster-character';
+  heading.append(document.createTextNode(character.name));
+  if (character.itemLevel) {
+    const level = document.createElement('small');
+    level.textContent = `아이템 Lv. ${character.itemLevel}`;
+    heading.append(level);
+  }
+  const detail = document.createElement('div');
+  detail.className = 'roster-gems';
+  const groups = new Map();
+  for (const gem of character.gems ?? []) {
+    const original = `${gem.type} ${gem.level}레벨`;
+    const conversion = conversionLabel(gem);
+    const key = conversion || original;
+    const group = groups.get(key) ?? { ...gem, count: 0 };
+    group.count += gem.quantity ?? 1;
+    groups.set(key, group);
+  }
+  for (const [key, gem] of groups) {
+    const group = document.createElement('span');
+    if (conversionLabel(gem)) group.className = 'converted-gem';
+    const image = gemIcon(gem.type, gem.level);
+    if (image.tagName === 'IMG') image.loading = 'lazy';
+    group.append(image, document.createTextNode(`${key} ×${gem.count}`));
+    detail.append(group);
+  }
+  const status = character.gems ? [
+    !groups.size ? '계산 반영 0개' : '',
+    character.excluded ? `거래 불가 제외 ${character.excluded}개` : '',
+    character.unknown ? `확인 불가 ${character.unknown}개` : '',
+  ].filter(Boolean).join(' · ') : '조회 실패';
+  if (status) detail.append(document.createTextNode(status));
+  row.append(heading, detail);
+  return row;
 }
 
 function setBusy(busy) {
   results.setAttribute('aria-busy', String(busy));
   searchButton.disabled = busy;
   searchButton.textContent = busy ? '조회 중…' : '원정대 검색';
+}
+
+async function fetchRoster(name, request) {
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(23000)]);
+  const response = await fetch(`${endpoint}?${new URLSearchParams({ name, v: '2' })}`, { signal });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || '검색에 실패했습니다.');
+  return data;
+}
+
+function lookupError(error) {
+  const generic = error instanceof TypeError || error instanceof SyntaxError || error.name === 'TimeoutError';
+  return generic ? '조회 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.' : error.message;
+}
+
+function resetCombinedRosters() {
+  activeCombine?.abort();
+  activeCombine = undefined;
+  additionalRosters = [];
+  combine.open = false;
+  combineForm.reset();
+  combineButton.disabled = false;
+  combineButton.textContent = '합산하기';
+  showMessage('', false, byId('combine-status'));
 }
 
 search.addEventListener('submit', async event => {
@@ -192,14 +294,12 @@ search.addEventListener('submit', async event => {
   const request = new AbortController();
   activeLookup = request;
   current = null;
+  resetCombinedRosters();
   render();
   setBusy(true);
   showMessage(`${name}의 원정대와 장착 보석을 조회하는 중입니다.`);
-  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(23000)]);
   try {
-    const response = await fetch(`${endpoint}?${new URLSearchParams({ name, v: '2' })}`, { signal });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || '검색에 실패했습니다.');
+    const data = await fetchRoster(name, request);
     if (request.signal.aborted) return;
     current = data;
     rememberSearch(data.name);
@@ -207,17 +307,62 @@ search.addEventListener('submit', async event => {
     showMessage();
   } catch (error) {
     if (!request.signal.aborted) {
-      const generic = error instanceof TypeError || error instanceof SyntaxError || error.name === 'TimeoutError';
-      showMessage(generic ? '조회 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.' : error.message, true);
+      showMessage(lookupError(error), true);
     }
   } finally {
     if (activeLookup === request) setBusy(false);
   }
 });
 
+combineForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!current || current === demo || activeCombine) return;
+  const name = combineName.value.trim().normalize('NFC');
+  const status = byId('combine-status');
+  if (!validNickname.test(name)) {
+    showMessage('닉네임을 한글, 영문 또는 숫자로 입력해 주세요.', true, status);
+    return;
+  }
+  const selected = [current, ...additionalRosters];
+  const duplicate = '이미 합산 중인 원정대입니다. 같은 원정대의 보석은 한 번만 집계합니다.';
+  if (selected.some(roster => rosterNames(roster).has(name.toLowerCase()))) {
+    showMessage(duplicate, true, status);
+    return;
+  }
+  const request = new AbortController();
+  activeCombine = request;
+  combineButton.disabled = true;
+  combineButton.textContent = '조회 중…';
+  showMessage(`${name}의 원정대를 조회하는 중입니다.`, false, status);
+  try {
+    const roster = await fetchRoster(name, request);
+    if (request.signal.aborted) return;
+    const names = rosterNames(roster);
+    const overlaps = [current, ...additionalRosters].some(item =>
+      item.server === roster.server && [...rosterNames(item)].some(member => names.has(member)));
+    if (overlaps) {
+      showMessage(duplicate, true, status);
+      return;
+    }
+    additionalRosters.push(roster);
+    if (combineName.value.trim().normalize('NFC') === name) combineName.value = '';
+    render();
+    showMessage(`${roster.name} 원정대를 합산했습니다. 위 11슬롯 결과에 반영됐어요.`, false, status);
+  } catch (error) {
+    if (!request.signal.aborted) showMessage(lookupError(error), true, status);
+  } finally {
+    if (activeCombine === request) {
+      activeCombine = undefined;
+      combineButton.disabled = false;
+      combineButton.textContent = '합산하기';
+    }
+  }
+});
+
 byId('demo').addEventListener('click', () => {
   activeLookup?.abort();
   setBusy(false);
+  resetCombinedRosters();
   current = demo;
   showMessage();
   render();

@@ -3,24 +3,39 @@ const MAX_RANK = 12;
 const rating = rank => rank > 10 ? `성휘 ${rank - 10}레벨` : `광휘 ${rank}레벨`;
 export const rankLabel = rank => rank ? rating(rank) : '빈 슬롯';
 
-export function calculate(gems, fuseLegacy = true, peak = false) {
+export function transferRank({ type, level, quantity = 1 }) {
+  if (!Number.isInteger(level) || level < 1 || level > (type === '성휘' ? 2 : 10)
+    || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 999999) return null;
+  if (type === '멸화' || type === '홍염') return Math.max(0, level - 2);
+  if (type === '성휘') return 10 + level;
+  if (['겁화', '작열', '광휘'].includes(type)) return level;
+  return null;
+}
+
+export function prepareInventory(gems, fuseLegacy = true) {
   const counts = Array(MAX_RANK + 1).fill(0);
   const legacy = Array(3).fill(0);
-  for (const { type, level, quantity = 1 } of gems) {
-    if (!Number.isInteger(level) || level < 1 || level > (type === '성휘' ? 2 : 10)
-      || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 999999) continue;
-    if (type === '멸화' || type === '홍염') {
-      if (level < 3) legacy[level] += quantity;
-      else counts[level - 2] += quantity;
-    } else if (type === '성휘') counts[10 + level] += quantity;
-    else if (['겁화', '작열', '광휘'].includes(type)) counts[level] += quantity;
+  for (const gem of gems) {
+    const rank = transferRank(gem);
+    if (rank === null) continue;
+    const count = gem.quantity ?? 1;
+    if (rank === 0) legacy[gem.level] += count;
+    else counts[rank] += count;
   }
   let excluded = legacy[1] + legacy[2];
+  let legacyTransferred = 0;
   if (fuseLegacy) {
     const levelTwo = legacy[2] + Math.floor(legacy[1] / 3);
-    counts[1] += Math.floor(levelTwo / 3);
+    legacyTransferred = Math.floor(levelTwo / 3);
+    counts[1] += legacyTransferred;
     excluded = legacy[1] % 3 + levelTwo % 3;
   }
+
+  return { counts, excluded, legacyTransferred };
+}
+
+export function calculate(gems, fuseLegacy = true, peak = false) {
+  const { counts, excluded } = prepareInventory(gems, fuseLegacy);
 
   function fits(target) {
     const needs = Array(MAX_RANK + 1).fill(0);
