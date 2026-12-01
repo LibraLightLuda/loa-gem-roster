@@ -47,10 +47,10 @@ export function parseProfile(html) {
 
 async function getProfile(name, fetchPage) {
   const response = await fetchPage(base + encodeURIComponent(name), {
-    headers: { Accept: 'text/html' }, redirect: 'error', signal: AbortSignal.timeout(4800),
+    headers: { Accept: 'text/html' }, redirect: 'manual', signal: AbortSignal.timeout(4800),
   });
   if (response.status === 404) return null;
-  if (!response.ok) throw new Error('전투정보실 요청 실패');
+  if (!response.ok) throw new Error(`전투정보실 HTTP ${response.status}`);
   return parseProfile(await response.text());
 }
 
