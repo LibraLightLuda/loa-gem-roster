@@ -231,6 +231,7 @@ button[type="submit"]:hover {
 }
 .result-head h2 {
   font-size: clamp(1.35rem, 3.2vw, 2.05rem);
+  word-break: keep-all;
 }
 .count {
   white-space: nowrap;
