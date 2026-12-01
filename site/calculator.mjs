@@ -72,7 +72,7 @@ export function calculate(gems, fuseLegacy = true, peak = false) {
   return { floor: slots[SLOT_COUNT - 1], slots, excluded };
 }
 
-const rankScores = [0, 1, 2, 3, 4, 5, 6, 7, 10, 15, 30, 60, 120];
+const rankScores = [0, 3, 7, 10, 13, 17, 20, 23, 33, 50, 100, 200, 400];
 const gemScore = slots => slots.reduce((total, rank) => total + rankScores[rank], 0);
 
 export function remainingGems(gems, slots) {
