@@ -7,7 +7,7 @@
   <meta name="description" content="로스트아크 원정대의 공개 장착 보석을 모아 2부 전환 후 채울 수 있는 최고 11슬롯을 계산합니다.">
   <title>원정대 보석실 · 로스트아크 2부 보석 계산기</title>
   <link rel="icon" href="./assets/loa/radiant-10.png" type="image/png">
-  <link rel="stylesheet" href="./style.css?v=1.8.0">
+  <link rel="stylesheet" href="./style.css?v=1.9.3">
 </head>
 <body>
   <header class="top"><div class="shell bar">
@@ -64,6 +64,12 @@
       <label class="calculation-option"><input id="peak-mode" type="checkbox" autocomplete="off"> 고점 우선</label>
       <ol id="slots" class="slots" aria-label="추천 보석 11슬롯"></ol>
       <p id="plan" class="plan" aria-live="polite" hidden></p>
+      <section id="combine-impact" class="combine-impact" aria-labelledby="impact-title" hidden>
+        <h3 id="impact-title">합산으로 달라진 슬롯</h3>
+        <p id="impact-summary" aria-live="polite"></p>
+        <ul id="impact-changes"></ul>
+        <p id="impact-basis" class="summary"></p>
+      </section>
       <section id="leftover-gems" class="leftover-gems" aria-labelledby="leftover-title" hidden>
         <h3 id="leftover-title">장착 후 남는 보석 <span id="leftover-count"></span></h3>
         <p class="summary" id="leftover-empty" hidden>남는 보석이 없어요.</p>
@@ -78,10 +84,11 @@
           <button type="submit">합산하기</button>
         </form>
         <p id="combine-status" role="status" hidden></p>
+        <p id="combine-order" hidden>원정대를 추가한 순서대로 슬롯 변화를 표시합니다.</p>
         <ul id="combined-rosters" hidden></ul>
       </details>
       <p id="summary" class="summary">같은 서버의 공개 장착 보석만 자동 집계합니다. 미장착 보석이 있다면 직접 입력해 합산할 수 있어요.</p>
-      <details id="breakdown" hidden><summary>집계 내역 <span id="totals"></span></summary><div id="roster-list" class="roster-list"></div></details>
+      <details id="breakdown" hidden><summary>처음 검색한 원정대 집계 내역 <span id="totals"></span></summary><div id="roster-list" class="roster-list"></div></details>
     </section>
 
     <details class="manual" id="manual"><summary>보석 직접 입력</summary>
@@ -110,7 +117,7 @@
       <span>오늘 <b data-today></b></span><span>누적 <b data-total></b></span>
     </span>
   </footer>
-  <script src="./app.mjs?v=1.9.2" type="module"></script>
+  <script src="./app.mjs?v=1.9.3" type="module"></script>
   <script src="./visitor-counter.mjs?v=1.8.1" type="module"></script>
 </body>
 </html>

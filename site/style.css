@@ -576,11 +576,37 @@ button[type="submit"]:hover {
   min-height: 44px;
   flex: none;
 }
-.roster-heading {
-  margin-top: 8px;
-  color: var(--soft);
-  font-size: 0.95rem;
-  overflow-wrap: anywhere;
+#combined-rosters li p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.combine-impact {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-left: 3px solid #75d9aa;
+  border-radius: 6px;
+  background: #1d2926;
+}
+.combine-impact h3 {
+  font-size: 1rem;
+}
+#impact-summary {
+  color: #a7f2c6;
+  font-weight: 750;
+}
+#impact-changes {
+  margin: 6px 0;
+  padding-inline-start: 18px;
+  font-size: 0.9rem;
+}
+.slot.contributed {
+  border-color: #75d9aa;
+}
+.slot.lowered {
+  border-color: #efa77f;
+}
+#impact-changes .lowered {
+  color: #ffd0b6;
 }
 .message {
   margin-top: 18px;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calculate, planPurchase } from '../site/calculator.mjs';
+import { calculate, compareSlots, planPurchase } from '../site/calculator.mjs';
 import { parseProfile } from '../server/profile.mjs';
 
 test('성휘 1레벨로 11자리를 확보한 뒤 남는 광휘 10레벨로 성휘 2레벨 합성', () => {
@@ -65,6 +65,20 @@ test('같은 최저 레벨이 여러 개면 한 슬롯만 다음 단계로 올�
   const direct = plans.find(plan => plan.level === 10);
   assert.equal(direct.quantity, 2);
   assert.deepEqual(direct.slots, [11, ...Array(10).fill(10)]);
+});
+
+test('원정대 합산은 그대로 남은 등급을 빼고 빈 슬롯과 등급 변화만 비교', () => {
+  assert.deepEqual(compareSlots([10, 9, 0], [11, 10, 9]), [{ index: 0, from: 0, to: 11 }]);
+  assert.deepEqual(compareSlots([11, 10, 9, 0], [12, 11, 9, 8]), [
+    { index: 0, from: 10, to: 12 },
+    { index: 3, from: 0, to: 8 },
+  ]);
+  assert.deepEqual(compareSlots([11, 10, 0], [12, 9, 8]), [
+    { index: 0, from: 11, to: 12 },
+    { index: 1, from: 10, to: 9 },
+    { index: 2, from: 0, to: 8 },
+  ]);
+  assert.deepEqual(compareSlots([10, 9, 0], [10, 9, 0]), []);
 });
 
 test('멸화·홍염 이관과 저레벨 사전 합성', () => {

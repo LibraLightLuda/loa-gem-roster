@@ -75,6 +75,18 @@ export function calculate(gems, fuseLegacy = true, peak = false) {
 const rankScores = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 115];
 const gemScore = slots => slots.reduce((total, rank) => total + rankScores[rank], 0);
 
+export function compareSlots(before, after) {
+  const unmatched = before.slice();
+  const changes = [];
+  for (const [index, rank] of after.entries()) {
+    const match = unmatched.indexOf(rank);
+    if (match >= 0) unmatched.splice(match, 1);
+    else changes.push({ index, to: rank });
+  }
+  // Preserve identical ranks first, then compare the remaining ranks high to low.
+  return changes.map((change, index) => ({ ...change, from: unmatched[index] }));
+}
+
 export function remainingGems(gems, slots) {
   const { counts } = prepareInventory(gems);
   for (const rank of slots) if (rank) counts[rank]--;
