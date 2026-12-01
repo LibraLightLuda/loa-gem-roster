@@ -7,7 +7,7 @@
   <meta name="description" content="로스트아크 원정대의 공개 장착 보석을 모아 2부 전환 후 채울 수 있는 최고 11슬롯을 계산합니다.">
   <title>원정대 보석실 · 로스트아크 2부 보석 계산기</title>
   <link rel="icon" href="./assets/loa/radiant-10.png" type="image/png">
-  <link rel="stylesheet" href="./style.css?v=1.6.0">
+  <link rel="stylesheet" href="./style.css?v=1.7.0">
 </head>
 <body>
   <header class="top"><div class="shell bar">
@@ -33,6 +33,21 @@
 
     <p id="message" class="message" role="status" aria-live="polite" hidden></p>
     <section class="results" id="results" aria-labelledby="result-title" aria-busy="false">
+      <section id="primary-score" class="primary-score" aria-labelledby="score-title" hidden>
+        <div class="score-head">
+          <div><h2 id="score-title">내 원정대 보석 점수</h2><p id="score-scope"></p></div>
+          <p class="score-value"><strong id="score-number"></strong><span> / 1,000점</span></p>
+        </div>
+        <p id="score-slots" class="score-detail"></p>
+        <details class="score-rules"><summary>점수 기준</summary>
+          <p class="score-detail">빈 슬롯은 0단계, 광휘는 1~10단계, 1성휘와 2성휘는 각각 11·12단계로 계산합니다. 11슬롯의 단계 합을 1,000점으로 비례 환산하고 반올림합니다. 처음 검색한 원정대의 공개 장착 보석만 균등 배분해 계산합니다.</p>
+        </details>
+        <div class="purchase-plan">
+          <h3>추천 구매 보석</h3>
+          <p id="purchase-goal" class="score-detail"></p>
+          <ul id="purchase-options"></ul>
+        </div>
+      </section>
       <div class="result-head"><div><p id="scope" class="eyebrow">11슬롯 결과</p><h2 id="result-title">검색하면 여기에 표시돼요</h2></div><p id="coverage" class="count">0 <span>/ 11</span></p></div>
       <label class="calculation-option"><input id="peak-mode" type="checkbox" autocomplete="off"> 고점 우선</label>
       <ol id="slots" class="slots" aria-label="추천 보석 11슬롯"></ol>
@@ -83,7 +98,7 @@
       <span>오늘 <b data-today></b></span><span>누적 <b data-total></b></span>
     </span>
   </footer>
-  <script src="./app.mjs?v=1.5.0" type="module"></script>
+  <script src="./app.mjs?v=1.7.0" type="module"></script>
   <script src="./visitor-counter.mjs?v=1.6.0" type="module"></script>
 </body>
 </html>

@@ -284,6 +284,83 @@ button[type="submit"]:hover {
   font-size: clamp(1.35rem, 3.2vw, 2.05rem);
   word-break: keep-all;
 }
+.primary-score {
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border: 1px solid #654d81;
+  border-radius: 12px;
+  background: #241a31;
+}
+.score-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+}
+.score-head h2 {
+  color: var(--soft);
+  font-size: 1.08rem;
+}
+#score-scope, .score-detail {
+  color: var(--muted);
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.score-value {
+  color: var(--soft);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.score-value strong {
+  color: var(--text);
+  font-size: clamp(1.85rem, 6vw, 2.5rem);
+  line-height: 1.2;
+}
+.score-value span {
+  font-size: 0.9rem;
+}
+#score-slots, .score-rules {
+  margin-top: 5px;
+}
+.score-rules summary {
+  width: fit-content;
+  min-height: 32px;
+  padding-block: 4px;
+  font-size: 0.85rem;
+}
+.purchase-plan {
+  padding-top: 9px;
+  border-top: 1px solid #483653;
+}
+.purchase-plan h3 {
+  font-size: 0.95rem;
+}
+#purchase-options {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.purchase-option {
+  padding-top: 8px;
+}
+.purchase-option + .purchase-option {
+  margin-top: 7px;
+  border-top: 1px solid #483653;
+}
+.purchase-option strong {
+  color: var(--text);
+  font-size: 0.94rem;
+}
+.purchase-score {
+  display: inline-block;
+  margin-inline-start: 6px;
+  color: #a7f2c6;
+  font-size: 0.9rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
 #scope {
   overflow-wrap: anywhere;
 }

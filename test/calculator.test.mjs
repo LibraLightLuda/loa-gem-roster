@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calculate } from '../site/calculator.mjs';
+import { calculate, planPurchase } from '../site/calculator.mjs';
 import { parseProfile } from '../server/profile.mjs';
 
 test('성휘 1레벨로 11자리를 확보한 뒤 남는 광휘 10레벨로 성휘 2레벨 합성', () => {
@@ -31,6 +31,35 @@ test('광휘 8·9·10레벨 혼합에서 최고 슬롯과 나머지 자리 모�
   ];
   assert.deepEqual(calculate(gems), { floor: 10, slots: [11, 11, 11, 10, 10, 10, 10, 10, 10, 10, 10], excluded: 0 });
   assert.deepEqual(calculate(gems, true, true), { floor: 8, slots: [12, 12, 11, 10, 10, 8, 8, 8, 8, 8, 8], excluded: 0 });
+});
+
+test('보석 점수는 빈 슬롯 11개면 0점, 2성휘 11개면 1000점', () => {
+  const empty = planPurchase([]);
+  assert.equal(empty.score, 0);
+  assert.ok(empty.plans.every(plan => plan.quantity === 1 && plan.gain > 0));
+  assert.equal(planPurchase([{ type: '성휘', level: 2, quantity: 10 }]).score, 909);
+  const full = planPurchase([{ type: '겁화', level: 10, quantity: 66 }]);
+  assert.equal(full.score, 1000);
+  assert.deepEqual(full.plans, []);
+});
+
+test('9레벨 한 슬롯을 올리는 구매량과 점수를 각각 계산', () => {
+  const gems = [{ type: '겁화', level: 10, quantity: 10 }, { type: '작열', level: 9 }];
+  const { score, plans } = planPurchase(gems);
+  assert.equal(score, 826);
+  assert.deepEqual(plans.map(({ level, quantity, score, gain }) => ({ level, quantity, score, gain })), [
+    { level: 9, quantity: 2, score: 833, gain: 7 },
+    { level: 10, quantity: 1, score: 833, gain: 7 },
+  ]);
+  assert.ok(plans.every(plan => plan.slots.every(rank => rank === 10)));
+  assert.equal(calculate([...gems, { type: '광휘', level: 9 }]).floor, 9);
+});
+
+test('같은 최저 레벨이 여러 개면 한 슬롯만 다음 단계로 올리는 수량을 추천', () => {
+  const { plans } = planPurchase([{ type: '광휘', level: 10, quantity: 11 }]);
+  const direct = plans.find(plan => plan.level === 10);
+  assert.equal(direct.quantity, 2);
+  assert.deepEqual(direct.slots, [11, ...Array(10).fill(10)]);
 });
 
 test('멸화·홍염 이관과 저레벨 사전 합성', () => {

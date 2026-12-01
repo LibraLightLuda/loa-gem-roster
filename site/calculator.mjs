@@ -34,20 +34,20 @@ export function prepareInventory(gems, fuseLegacy = true) {
   return { counts, excluded, legacyTransferred };
 }
 
+function fits(counts, target) {
+  const needs = Array(MAX_RANK + 1).fill(0);
+  for (const rank of target) needs[rank]++;
+  let carry = 0;
+  for (let rank = 1; rank <= MAX_RANK; rank++) {
+    const available = counts[rank] + carry - needs[rank];
+    // A deficit is filled by higher gems. Only surplus can be fused forward.
+    carry = available < 0 ? available : Math.floor(available / (rank === 11 ? 2 : 3));
+  }
+  return carry >= 0;
+}
+
 export function calculate(gems, fuseLegacy = true, peak = false) {
   const { counts, excluded } = prepareInventory(gems, fuseLegacy);
-
-  function fits(target) {
-    const needs = Array(MAX_RANK + 1).fill(0);
-    for (const rank of target) needs[rank]++;
-    let carry = 0;
-    for (let rank = 1; rank <= MAX_RANK; rank++) {
-      const available = counts[rank] + carry - needs[rank];
-      // A deficit is filled by higher gems. Only surplus can be fused forward.
-      carry = available < 0 ? available : Math.floor(available / (rank === 11 ? 2 : 3));
-    }
-    return carry >= 0;
-  }
 
   const filled = Math.min(SLOT_COUNT, counts.reduce((total, count) => total + count, 0));
   const slots = Array(SLOT_COUNT).fill(0).fill(1, 0, filled);
@@ -55,14 +55,14 @@ export function calculate(gems, fuseLegacy = true, peak = false) {
     for (let index = 0; index < filled; index++) {
       for (let rank = index === 0 ? MAX_RANK : slots[index - 1]; rank >= 1; rank--) {
         slots[index] = rank;
-        if (fits(slots)) break;
+        if (fits(counts, slots)) break;
       }
     }
   } else {
     // Raise the lowest remaining rank without sacrificing any reserved slot.
     for (let index = filled - 1; index >= 0; index--) {
       for (let rank = MAX_RANK; rank >= slots[index]; rank--) {
-        if (fits(slots.slice().fill(rank, 0, index + 1))) {
+        if (fits(counts, slots.slice().fill(rank, 0, index + 1))) {
           slots.fill(rank, 0, index + 1);
           break;
         }
@@ -70,4 +70,36 @@ export function calculate(gems, fuseLegacy = true, peak = false) {
     }
   }
   return { floor: slots[SLOT_COUNT - 1], slots, excluded };
+}
+
+export const MAX_SCORE = 1000;
+const gemScore = slots => Math.round(MAX_SCORE * slots.reduce((sum, rank) => sum + rank, 0) / (SLOT_COUNT * MAX_RANK));
+
+export function planPurchase(gems) {
+  const { slots, floor } = calculate(gems);
+  const score = gemScore(slots);
+  const plans = [];
+  const nextRank = floor + 1;
+  if (floor === MAX_RANK) return { slots, score, floor, nextRank, plans };
+
+  const counts = prepareInventory(gems).counts;
+  // Lift one weakest slot at a time while reserving the other slots.
+  const target = slots.slice();
+  target[target.indexOf(floor)] = nextRank;
+  const directLevel = Math.min(10, nextRank);
+  const preferredLevel = Math.min(10, slots.findLast(Boolean) ?? 10);
+  const levels = floor ? [directLevel - 1, directLevel] : [...new Set([1, preferredLevel])];
+  for (const level of levels) {
+    let quantity = 1;
+    const stock = counts.slice();
+    stock[level]++;
+    while (!fits(stock, target)) {
+      stock[level]++;
+      quantity++;
+    }
+    const projected = calculate([...gems, { type: '광휘', level, quantity }]).slots;
+    const projectedScore = gemScore(projected);
+    plans.push({ level, quantity, slots: projected, score: projectedScore, gain: projectedScore - score });
+  }
+  return { slots, score, floor, nextRank, plans };
 }

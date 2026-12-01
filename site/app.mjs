@@ -1,4 +1,4 @@
-import { calculate, prepareInventory, rankLabel, SLOT_COUNT, transferRank } from './calculator.mjs?v=1.5.0';
+import { calculate, planPurchase, prepareInventory, rankLabel, SLOT_COUNT, transferRank } from './calculator.mjs?v=1.7.0';
 
 const byId = id => document.getElementById(id);
 const nameInput = byId('name');
@@ -35,6 +35,7 @@ let entered = [];
 let activeLookup;
 let activeCombine;
 let recentNames = [];
+let scoredRoster;
 const quantity = gems => gems.reduce((total, gem) => total + (gem.quantity ?? 1), 0);
 
 try {
@@ -151,7 +152,45 @@ function renderCombinedRosters() {
   }));
 }
 
+function summarizeSlots(slots) {
+  const ranks = new Map();
+  for (const rank of slots.filter(Boolean)) ranks.set(rank, (ranks.get(rank) ?? 0) + 1);
+  return [...ranks].map(([rank, count]) => `${rankLabel(rank)} ×${count}`).join(' · ');
+}
+
+function renderPrimaryScore(roster) {
+  if (scoredRoster === roster) return;
+  scoredRoster = roster;
+  const panel = byId('primary-score');
+  panel.hidden = !roster;
+  if (!roster) return;
+
+  const { slots, score, floor, nextRank, plans } = planPurchase(roster.characters.flatMap(character => character.gems));
+  const partial = !roster.rosterKnown || roster.unavailable.length || roster.characters.some(character => character.unknown);
+  byId('score-scope').textContent = `${roster.name} 원정대 · 균등 배분${partial ? ' · 확인된 보석 기준' : ''}`;
+  byId('score-number').textContent = score.toLocaleString('ko-KR');
+  byId('score-slots').textContent = summarizeSlots(slots) || '계산에 반영할 보석이 없습니다.';
+  const goal = floor ? `최저 ${rankLabel(floor)} 슬롯 하나를 ${rankLabel(nextRank)}로 올리는 최소 구매량입니다.`
+    : '다음 빈 슬롯을 채울 수 있는 구매 옵션입니다.';
+  byId('purchase-goal').textContent = plans.length ? goal : '11슬롯을 모두 2성휘로 채울 수 있어요.';
+  byId('purchase-options').replaceChildren(...plans.map(plan => {
+    const option = document.createElement('li');
+    option.className = 'purchase-option';
+    const buy = document.createElement('strong');
+    buy.textContent = `${plan.level}레벨 겁화·작열·광휘 ×${plan.quantity}`;
+    const gain = document.createElement('span');
+    gain.className = 'purchase-score';
+    gain.textContent = `+${plan.gain}점`;
+    const projected = document.createElement('p');
+    projected.className = 'score-detail';
+    projected.textContent = `구매 후 ${plan.score.toLocaleString('ko-KR')}점 · ${summarizeSlots(plan.slots)}`;
+    option.append(buy, gain, projected);
+    return option;
+  }));
+}
+
 function render() {
+  renderPrimaryScore(current === demo ? null : current);
   const rosters = current ? [current, ...additionalRosters] : [];
   const characters = rosters.flatMap(roster => roster.characters);
   const equipped = characters.flatMap(character => character.gems);
@@ -184,10 +223,8 @@ function render() {
     return li;
   }));
   const plan = byId('plan');
-  const ranks = new Map();
-  for (const rank of slots.filter(Boolean)) ranks.set(rank, (ranks.get(rank) ?? 0) + 1);
   plan.hidden = !filled;
-  plan.textContent = [...ranks].map(([rank, count]) => `${rankLabel(rank)} ×${count}`).join(' · ');
+  plan.textContent = summarizeSlots(slots);
 
   const notes = [];
   if (partialRosters.length) notes.push(`${partialRosters.map(roster => roster.name).join(', ')}의 원정대 목록을 확인할 수 없어 각 검색 캐릭터만 반영했습니다.`);
