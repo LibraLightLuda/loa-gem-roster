@@ -1,4 +1,5 @@
 import { lookup, validName } from './profile.mjs';
+import { visits } from './visits.mjs';
 
 const pagesOrigin = 'https://libralightluda.github.io';
 
@@ -8,6 +9,7 @@ export default {
     const headers = { 'Access-Control-Allow-Origin': pagesOrigin, 'X-Content-Type-Options': 'nosniff' };
     const error = (message, status) => Response.json({ error: message }, { status, headers });
     if (url.pathname === '/') return Response.redirect(`${pagesOrigin}/loa-gem-roster/`, 302);
+    if (url.pathname === '/api/visits') return visits(request, env?.DB, pagesOrigin, headers);
     if (url.pathname !== '/api/roster') return error('요청 경로를 찾을 수 없습니다.', 404);
     if (request.method !== 'GET') return error('GET으로 조회해 주세요.', 405);
     const name = (url.searchParams.get('name') ?? '').trim().normalize('NFC');

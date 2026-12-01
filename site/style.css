@@ -639,6 +639,21 @@ summary {
   color: #a99bb8;
   padding-block: 17px;
   font-size: 0.85rem;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px 16px;
+}
+.visitor-count {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.visitor-count b {
+  color: var(--soft);
 }
 .sr {
   position: absolute;

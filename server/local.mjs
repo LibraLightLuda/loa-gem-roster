@@ -1,12 +1,17 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { Readable } from 'node:stream';
+import { localDatabase } from './local-database.mjs';
 import worker from './worker.mjs';
 
+const env = { DB: localDatabase() };
 const mime = { html: 'text/html; charset=utf-8', css: 'text/css', mjs: 'text/javascript', webp: 'image/webp', png: 'image/png' };
 const server = createServer(async (request, response) => {
-  const url = new URL(request.url, 'http://localhost');
-  if (url.pathname === '/api/roster') {
-    const result = await worker.fetch(new Request(url, { method: request.method }));
+  const url = new URL(request.url, `http://${request.headers.host ?? 'localhost'}`);
+  if (url.pathname === '/api/roster' || url.pathname === '/api/visits') {
+    const body = request.method === 'POST' ? { body: Readable.toWeb(request), duplex: 'half' } : {};
+    const input = new Request(url, { method: request.method, headers: request.headers, ...body });
+    const result = await worker.fetch(input, env);
     response.writeHead(result.status, Object.fromEntries(result.headers));
     response.end(Buffer.from(await result.arrayBuffer()));
     return;
