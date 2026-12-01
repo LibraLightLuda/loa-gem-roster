@@ -1,4 +1,4 @@
-import { calculate, planPurchase, rankLabel, remainingGems, SLOT_COUNT, transferRank, valueLoadout } from './calculator.mjs?v=1.8.0';
+import { calculate, planPurchase, rankLabel, remainingGems, SLOT_COUNT, transferRank, valueLoadout } from './calculator.mjs?v=1.9.0';
 
 const byId = id => document.getElementById(id);
 const nameInput = byId('name');

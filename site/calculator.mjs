@@ -72,8 +72,8 @@ export function calculate(gems, fuseLegacy = true, peak = false) {
   return { floor: slots[SLOT_COUNT - 1], slots, excluded };
 }
 
-export const MAX_SCORE = 1000;
-const gemScore = slots => Math.round(MAX_SCORE * slots.reduce((sum, rank) => sum + rank, 0) / (SLOT_COUNT * MAX_RANK));
+const rankScores = [0, 1, 2, 3, 4, 5, 6, 7, 10, 15, 30, 60, 120];
+const gemScore = slots => slots.reduce((total, rank) => total + rankScores[rank], 0);
 
 export function remainingGems(gems, slots) {
   const { counts } = prepareInventory(gems);
