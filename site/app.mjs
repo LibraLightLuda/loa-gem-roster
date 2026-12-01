@@ -216,14 +216,18 @@ function renderTargetPurchase() {
   const rows = ordered.map(plan => {
     const { level, quantity, cost } = plan;
     const row = document.createElement('li');
+    const purchase = document.createElement('span');
+    purchase.className = 'target-quantity';
     const buy = document.createElement('strong');
     buy.textContent = `${level}레벨 겁화·작열 ×${quantity.toLocaleString('ko-KR')}`;
-    row.append(buy);
+    purchase.append(buy);
     if (plan === fewest) {
       const tag = document.createElement('small');
+      tag.className = 'target-quantity-tag';
       tag.textContent = '최소 구매 수량';
-      row.append(tag);
+      purchase.append(tag);
     }
+    row.append(purchase);
     if (cost !== null) {
       const gold = document.createElement('span');
       gold.className = 'target-cost';

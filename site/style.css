@@ -398,8 +398,24 @@ button[type="submit"]:hover {
   padding-block: 5px;
   border-bottom: 1px solid #483653;
 }
+.target-quantity {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.target-quantity-tag {
+  padding: 1px 6px;
+  border: 1px solid #6c5380;
+  border-radius: 4px;
+  color: var(--soft);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
 .target-cost {
+  margin-inline-start: auto;
   color: #ffd479;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 #scope {
