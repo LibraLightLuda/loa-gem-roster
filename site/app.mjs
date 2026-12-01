@@ -6,6 +6,7 @@ const message = byId('message');
 const search = byId('search');
 const searchButton = search.querySelector('button');
 const results = byId('results');
+const peakMode = byId('peak-mode');
 const manual = byId('manual');
 const rows = byId('rows');
 const types = ['광휘', '겁화', '작열', '멸화', '홍염', '성휘'];
@@ -49,15 +50,20 @@ function showMessage(text = '', problem = false) {
 function render() {
   const characters = current?.characters ?? [];
   const equipped = characters.flatMap(character => character.gems);
-  const { floor, slots, excluded } = calculate([...equipped, ...entered]);
+  const peak = peakMode.checked;
+  const { floor, slots, excluded } = calculate([...equipped, ...entered], true, peak);
   const filled = slots.filter(Boolean).length;
   const unknown = characters.reduce((sum, character) => sum + character.unknown, 0);
   const missing = current?.unavailable?.length ?? 0;
   const incomplete = unknown || missing || (current && !current.rosterKnown);
   byId('scope').textContent = current ? `${current.name} · ${current.server}${incomplete ? ' · 일부 확인' : ''}`
     : entered.length ? '직접 입력 · 11슬롯 결과' : '11슬롯 결과';
-  byId('result-title').textContent = filled ? `최고 ${rankLabel(slots[0])}`
-    : current || entered.length ? '집계된 보석으로 채울 수 있는 슬롯이 없어요' : '검색하면 여기에 표시돼요';
+  let title = '검색하면 여기에 표시돼요';
+  if (filled && peak) title = `최고 ${rankLabel(slots[0])}`;
+  else if (floor) title = `11슬롯 모두 ${rankLabel(floor)} 이상`;
+  else if (filled) title = `${filled}슬롯을 채울 수 있어요`;
+  else if (current || entered.length) title = '집계된 보석으로 채울 수 있는 슬롯이 없어요';
+  byId('result-title').textContent = title;
   byId('coverage').firstChild.textContent = `${filled} `;
   byId('slots').replaceChildren(...slots.map(rank => {
     const li = document.createElement('li');
@@ -77,10 +83,11 @@ function render() {
   if (missing) notes.push(`캐릭터 ${missing}명의 정보를 가져오지 못했습니다.`);
   if (unknown) notes.push(`보석 ${unknown}개의 거래 가능 여부 또는 종류를 확인하지 못했습니다.`);
   if (excluded) notes.push(`3레벨까지 합성할 수 없는 1~2레벨 멸화·홍염 ${excluded}개를 제외했습니다.`);
-  if (floor) notes.push(`11슬롯을 채운 구성에서 가장 낮은 보석은 ${rankLabel(floor)}입니다.`);
-  else if (filled) notes.push(`보유 보석으로 채울 수 있는 ${filled}슬롯을 확보한 구성입니다.`);
+  if (peak && floor) notes.push(`11슬롯을 채운 구성에서 가장 낮은 보석은 ${rankLabel(floor)}입니다.`);
+  else if (peak && filled) notes.push(`보유 보석으로 채울 수 있는 ${filled}슬롯을 확보한 구성입니다.`);
   if (current !== demo) notes.push('자동 집계 범위는 같은 서버의 공개 장착 보석입니다. 미장착 보석은 직접 입력해 합산할 수 있어요.');
   byId('summary').textContent = notes.join(' ');
+  byId('summary').hidden = !notes.length;
   byId('breakdown').hidden = !characters.length;
   byId('totals').textContent = `· ${characters.length}명 · 거래 가능 ${quantity(equipped)}개`;
   byId('roster-list').replaceChildren(...[...characters, ...(current?.unavailable ?? []).map(name => ({ name }))].map(character => {
@@ -222,5 +229,6 @@ byId('reset').addEventListener('click', () => {
   byId('manual-controls').hidden = true;
   render();
 });
+peakMode.addEventListener('change', render);
 addRow();
 render();

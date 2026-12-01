@@ -3,7 +3,7 @@ const MAX_RANK = 12;
 const rating = rank => rank > 10 ? `성휘 ${rank - 10}레벨` : `광휘 ${rank}레벨`;
 export const rankLabel = rank => rank ? rating(rank) : '빈 슬롯';
 
-export function calculate(gems, fuseLegacy = true) {
+export function calculate(gems, fuseLegacy = true, peak = false) {
   const counts = Array(MAX_RANK + 1).fill(0);
   const legacy = Array(3).fill(0);
   for (const { type, level, quantity = 1 } of gems) {
@@ -36,11 +36,22 @@ export function calculate(gems, fuseLegacy = true) {
 
   const filled = Math.min(SLOT_COUNT, counts.reduce((total, count) => total + count, 0));
   const slots = Array(SLOT_COUNT).fill(0).fill(1, 0, filled);
-  // Reserve every occupied slot, then maximize each slot in descending order.
-  for (let index = 0; index < filled; index++) {
-    for (let rank = index === 0 ? MAX_RANK : slots[index - 1]; rank >= 1; rank--) {
-      slots[index] = rank;
-      if (fits(slots)) break;
+  if (peak) {
+    for (let index = 0; index < filled; index++) {
+      for (let rank = index === 0 ? MAX_RANK : slots[index - 1]; rank >= 1; rank--) {
+        slots[index] = rank;
+        if (fits(slots)) break;
+      }
+    }
+  } else {
+    // Raise the lowest remaining rank without sacrificing any reserved slot.
+    for (let index = filled - 1; index >= 0; index--) {
+      for (let rank = MAX_RANK; rank >= slots[index]; rank--) {
+        if (fits(slots.slice().fill(rank, 0, index + 1))) {
+          slots.fill(rank, 0, index + 1);
+          break;
+        }
+      }
     }
   }
   return { floor: slots[SLOT_COUNT - 1], slots, excluded };

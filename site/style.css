@@ -245,13 +245,31 @@ button[type="submit"]:hover {
   font-size: 1.12rem;
   font-weight: 500;
 }
+.calculation-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 40px;
+  margin-top: 6px;
+  color: var(--soft);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.calculation-option input {
+  accent-color: var(--accent);
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  cursor: inherit;
+}
 .slots {
   display: grid;
   grid-template-columns: repeat(11, minmax(0, 1fr));
   gap: 8px;
   list-style: none;
   padding: 0;
-  margin: 20px 0 16px;
+  margin: 8px 0 16px;
 }
 .slot {
   display: flex;

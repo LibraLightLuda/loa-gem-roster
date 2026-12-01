@@ -3,16 +3,21 @@ import test from 'node:test';
 import { calculate } from '../site/calculator.mjs';
 import { parseProfile } from '../server/profile.mjs';
 
-test('광휘 10 세 개로 성휘 1, 여섯 개로 성휘 2', () => {
+test('성휘 1레벨로 11자리를 확보한 뒤 남는 광휘 10레벨로 성휘 2레벨 합성', () => {
   const gems = quantity => [{ type: '겁화', level: 10, quantity }];
   assert.equal(calculate(gems(32)).floor, 10);
-  assert.deepEqual(calculate(gems(33)).slots, [12, 12, 12, 12, 11, 10, 10, 10, 10, 10, 10]);
+  assert.deepEqual(calculate(gems(33)).slots, Array(11).fill(11));
+  assert.deepEqual(calculate(gems(35)).slots, Array(11).fill(11));
+  assert.deepEqual(calculate(gems(36)).slots, [12, ...Array(10).fill(11)]);
   assert.equal(calculate(gems(65)).floor, 11);
   assert.deepEqual(calculate(gems(66)).slots, Array(11).fill(12));
 });
 
 test('11자리를 먼저 확보한 뒤 높은 슬롯부터 최대화', () => {
-  assert.deepEqual(calculate([{ type: '작열', level: 10, quantity: 17 }]).slots, [12, ...Array(10).fill(10)]);
+  assert.deepEqual(calculate([{ type: '작열', level: 10, quantity: 17 }], true, true).slots, [12, ...Array(10).fill(10)]);
+});
+
+test('11자리를 채울 수 없으면 합성으로 채운 슬롯 수를 줄이지 않음', () => {
   assert.deepEqual(calculate([{ type: '성휘', level: 2, quantity: 10 }]).slots, [...Array(10).fill(12), 0]);
   assert.deepEqual(calculate([{ type: '광휘', level: 1, quantity: 11 }]).slots, Array(11).fill(1));
   assert.deepEqual(calculate([{ type: '광휘', level: 1, quantity: 10 }]).slots, [...Array(10).fill(1), 0]);
@@ -24,7 +29,8 @@ test('광휘 8·9·10레벨 혼합에서 최고 슬롯과 나머지 자리 모�
     { type: '작열', level: 9, quantity: 11 },
     { type: '광휘', level: 8, quantity: 10 },
   ];
-  assert.deepEqual(calculate(gems), { floor: 8, slots: [12, 12, 11, 10, 10, 8, 8, 8, 8, 8, 8], excluded: 0 });
+  assert.deepEqual(calculate(gems), { floor: 10, slots: [11, 11, 11, 10, 10, 10, 10, 10, 10, 10, 10], excluded: 0 });
+  assert.deepEqual(calculate(gems, true, true), { floor: 8, slots: [12, 12, 11, 10, 10, 8, 8, 8, 8, 8, 8], excluded: 0 });
 });
 
 test('멸화·홍염 이관과 저레벨 사전 합성', () => {
