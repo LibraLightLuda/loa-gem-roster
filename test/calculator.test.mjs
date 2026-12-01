@@ -37,24 +37,24 @@ test('보석 점수는 10레벨 11개 기준 1,100점이며 성휘에 더 높은
   const empty = planPurchase([]);
   assert.equal(empty.score, 0);
   assert.ok(empty.plans.every(plan => plan.quantity === 1 && plan.gain > 0));
-  for (const [level, score] of [[7, 23], [8, 33], [9, 50], [10, 100]]) {
-    assert.equal(planPurchase([{ type: '겁화', level }]).score, score);
+  for (let level = 1; level <= 10; level++) {
+    assert.equal(planPurchase([{ type: '광휘', level }]).score, level * 10);
   }
   assert.equal(planPurchase([{ type: '겁화', level: 10, quantity: 6 }, { type: '작열', level: 10, quantity: 5 }]).score, 1100);
-  assert.equal(planPurchase([{ type: '성휘', level: 1 }]).score, 200);
-  assert.equal(planPurchase([{ type: '성휘', level: 2, quantity: 10 }]).score, 4000);
+  assert.equal(planPurchase([{ type: '성휘', level: 1 }]).score, 110);
+  assert.equal(planPurchase([{ type: '성휘', level: 2, quantity: 10 }]).score, 1150);
   const full = planPurchase([{ type: '겁화', level: 10, quantity: 66 }]);
-  assert.equal(full.score, 4400);
+  assert.equal(full.score, 1265);
   assert.deepEqual(full.plans, []);
 });
 
 test('9레벨 한 슬롯을 올리는 구매량과 점수를 각각 계산', () => {
   const gems = [{ type: '겁화', level: 10, quantity: 10 }, { type: '작열', level: 9 }];
   const { score, plans } = planPurchase(gems);
-  assert.equal(score, 1050);
+  assert.equal(score, 1090);
   assert.deepEqual(plans.map(({ level, quantity, score, gain }) => ({ level, quantity, score, gain })), [
-    { level: 9, quantity: 2, score: 1100, gain: 50 },
-    { level: 10, quantity: 1, score: 1100, gain: 50 },
+    { level: 9, quantity: 2, score: 1100, gain: 10 },
+    { level: 10, quantity: 1, score: 1100, gain: 10 },
   ]);
   assert.ok(plans.every(plan => plan.slots.every(rank => rank === 10)));
   assert.equal(calculate([...gems, { type: '광휘', level: 9 }]).floor, 9);
