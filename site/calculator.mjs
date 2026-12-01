@@ -3,7 +3,7 @@ const MAX_RANK = 12;
 const rating = rank => rank > 10 ? `성휘 ${rank - 10}레벨` : `광휘 ${rank}레벨`;
 export const rankLabel = rank => rank ? rating(rank) : '빈 슬롯';
 
-export function transferInventory(gems, fuseLegacy = true) {
+export function calculate(gems, fuseLegacy = true, peak = false) {
   const counts = Array(MAX_RANK + 1).fill(0);
   const legacy = Array(3).fill(0);
   for (const { type, level, quantity = 1 } of gems) {
@@ -22,11 +22,6 @@ export function transferInventory(gems, fuseLegacy = true) {
     excluded = legacy[1] % 3 + levelTwo % 3;
   }
 
-  return { counts, excluded };
-}
-
-export function calculate(gems, fuseLegacy = true, peak = false) {
-  const { counts, excluded } = transferInventory(gems, fuseLegacy);
   function fits(target) {
     const needs = Array(MAX_RANK + 1).fill(0);
     for (const rank of target) needs[rank]++;
