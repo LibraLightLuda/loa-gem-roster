@@ -576,10 +576,6 @@ button[type="submit"]:hover {
   min-height: 44px;
   flex: none;
 }
-#combined-rosters li p {
-  margin: 0;
-  font-size: 0.85rem;
-}
 .combine-impact {
   margin-top: 12px;
   padding: 10px 12px;
@@ -589,6 +585,26 @@ button[type="submit"]:hover {
 }
 .combine-impact h3 {
   font-size: 1rem;
+}
+.impact-row {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid #476052;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.impact-row > b {
+  color: #d6f4e3;
+}
+#impact-roster-list {
+  margin: 5px 0;
+  padding-inline-start: 18px;
+}
+#impact-roster-list li + li {
+  margin-top: 5px;
+}
+#impact-basis {
+  margin-top: 8px;
 }
 #impact-summary {
   color: #a7f2c6;

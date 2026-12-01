@@ -24,14 +24,39 @@ export function prepareInventory(gems, fuseLegacy = true) {
   }
   let excluded = legacy[1] + legacy[2];
   let legacyTransferred = 0;
+  const legacyUsed = [0, 0, 0];
   if (fuseLegacy) {
     const levelTwo = legacy[2] + Math.floor(legacy[1] / 3);
     legacyTransferred = Math.floor(levelTwo / 3);
+    legacyUsed[2] = Math.min(legacy[2], legacyTransferred * 3);
+    legacyUsed[1] = (legacyTransferred * 3 - legacyUsed[2]) * 3;
     counts[1] += legacyTransferred;
     excluded = legacy[1] % 3 + levelTwo % 3;
   }
 
-  return { counts, excluded, legacyTransferred };
+  return { counts, excluded, legacyTransferred, legacyUsed };
+}
+
+export function contributingCharacters(characters, legacyUsed) {
+  const budget = legacyUsed.slice();
+  return characters.flatMap(character => {
+    const gems = character.gems.flatMap(gem => {
+      const rank = transferRank(gem);
+      if (rank === null) return [];
+      if (rank > 0) return [gem];
+      const quantity = Math.min(gem.quantity ?? 1, budget[gem.level]);
+      budget[gem.level] -= quantity;
+      return quantity ? [{ ...gem, quantity }] : [];
+    });
+    return gems.length ? [{ ...character, gems }] : [];
+  });
+}
+
+export function addedRanks(before, after) {
+  return after.flatMap((count, rank) => {
+    const added = count - before[rank];
+    return added > 0 ? [{ rank, count: added }] : [];
+  }).reverse();
 }
 
 function fits(counts, target) {

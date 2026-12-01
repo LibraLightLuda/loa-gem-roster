@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calculate, compareSlots, planPurchase } from '../site/calculator.mjs';
+import { addedRanks, calculate, compareSlots, contributingCharacters, planPurchase, prepareInventory } from '../site/calculator.mjs';
 import { parseProfile } from '../server/profile.mjs';
 
 test('성휘 1레벨로 11자리를 확보한 뒤 남는 광휘 10레벨로 성휘 2레벨 합성', () => {
@@ -85,6 +85,21 @@ test('멸화·홍염 이관과 저레벨 사전 합성', () => {
   assert.equal(calculate([{ type: '멸화', level: 10, quantity: 11 }]).floor, 8);
   const prior = calculate([{ type: '홍염', level: 1, quantity: 30 }, { type: '멸화', level: 2, quantity: 31 }]);
   assert.deepEqual(prior, { floor: 1, slots: [2, ...Array(10).fill(1)], excluded: 2 });
+});
+
+test('캐릭터 집계는 직접 이관 보석이나 실제 소비한 저레벨 합성 재료가 있는 경우만 표시', () => {
+  const characters = [
+    { name: '빈 캐릭터', gems: [], excluded: 2 },
+    { name: '직접 이관', gems: [{ type: '작열', level: 8 }] },
+    { name: '합성 재료', gems: [{ type: '홍염', level: 1, quantity: 3 }] },
+    { name: '남는 재료', gems: [{ type: '멸화', level: 1, quantity: 2 }] },
+  ];
+  const base = characters.flatMap(character => character.gems);
+  const before = prepareInventory(base);
+  const after = prepareInventory([...base, { type: '홍염', level: 2, quantity: 2 }]);
+  assert.deepEqual(contributingCharacters(characters, before.legacyUsed), [characters[1]]);
+  assert.deepEqual(contributingCharacters(characters, after.legacyUsed), characters.slice(1, 3));
+  assert.deepEqual(addedRanks(before.counts, after.counts), [{ rank: 1, count: 1 }]);
 });
 
 test('공개 프로필 파서는 다른 서버와 거래 불가·불명 보석을 분리', () => {
