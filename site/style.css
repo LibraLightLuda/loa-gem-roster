@@ -361,6 +361,47 @@ button[type="submit"]:hover {
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
+.target-purchase {
+  margin-top: 13px;
+  padding-top: 11px;
+  border-top: 1px solid #483653;
+}
+.target-purchase h3 {
+  font-size: 0.95rem;
+}
+.target-field, .target-options li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 0.9rem;
+}
+.target-field {
+  margin: 6px 0;
+}
+.target-field select {
+  min-height: 40px;
+  max-width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #6c5380;
+  border-radius: 6px;
+  background: #21182e;
+  color: var(--text);
+}
+.target-options {
+  list-style: none;
+  margin: 5px 0;
+  padding: 0;
+}
+.target-options li {
+  padding-block: 5px;
+  border-bottom: 1px solid #483653;
+}
+.target-cost {
+  color: #ffd479;
+  font-variant-numeric: tabular-nums;
+}
 #scope {
   overflow-wrap: anywhere;
 }

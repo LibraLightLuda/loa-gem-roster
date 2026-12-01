@@ -139,6 +139,30 @@ export function valueLoadout(slots, remaining, prices) {
   return { equipped: gold(slots), spare: gold(spareSlots), spareSlots };
 }
 
+export function planTargetPurchase(gems, rank) {
+  if (!Number.isInteger(rank) || rank < 1 || rank > MAX_RANK) throw new RangeError('Invalid target rank');
+  const { counts } = prepareInventory(gems);
+  const target = Array(SLOT_COUNT).fill(rank);
+  if (fits(counts, target)) return [];
+
+  const plans = [];
+  for (let level = Math.min(10, rank); level >= 1; level--) {
+    // The materials for eleven target gems give a feasible upper bound even with no stock.
+    let high = SLOT_COUNT;
+    for (let upgrade = level; upgrade < rank; upgrade++) high *= upgrade === 11 ? 2 : 3;
+    let low = 1;
+    const stock = counts.slice();
+    while (low < high) {
+      const quantity = Math.floor((low + high) / 2);
+      stock[level] = counts[level] + quantity;
+      if (fits(stock, target)) high = quantity;
+      else low = quantity + 1;
+    }
+    plans.push({ level, quantity: low });
+  }
+  return plans;
+}
+
 export function planPurchase(gems) {
   const { slots, floor } = calculate(gems);
   const score = gemScore(slots);

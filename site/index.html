@@ -7,7 +7,7 @@
   <meta name="description" content="로스트아크 원정대의 공개 장착 보석을 모아 2부 전환 후 채울 수 있는 최고 11슬롯을 계산합니다.">
   <title>원정대 보석실 · 로스트아크 2부 보석 계산기</title>
   <link rel="icon" href="./assets/loa/radiant-10.png" type="image/png">
-  <link rel="stylesheet" href="./style.css?v=1.9.4">
+  <link rel="stylesheet" href="./style.css?v=1.10.0">
 </head>
 <body>
   <header class="top"><div class="shell bar">
@@ -59,6 +59,31 @@
           <p id="purchase-goal" class="score-detail"></p>
           <ul id="purchase-options"></ul>
         </div>
+        <section class="target-purchase" aria-labelledby="target-title">
+          <h3 id="target-title">목표 보석 구매 계획</h3>
+          <div class="target-field">
+            <label for="target-rank">11슬롯 목표 등급</label>
+            <select id="target-rank">
+              <optgroup label="광휘">
+                <option value="1">광휘 1레벨</option><option value="2">광휘 2레벨</option>
+                <option value="3">광휘 3레벨</option><option value="4">광휘 4레벨</option>
+                <option value="5">광휘 5레벨</option><option value="6">광휘 6레벨</option>
+                <option value="7">광휘 7레벨</option><option value="8">광휘 8레벨</option>
+                <option value="9">광휘 9레벨</option><option value="10" selected>광휘 10레벨</option>
+              </optgroup>
+              <optgroup label="성휘">
+                <option value="11">성휘 1레벨</option><option value="12">성휘 2레벨</option>
+              </optgroup>
+            </select>
+          </div>
+          <p id="target-status" class="score-detail" aria-live="polite"></p>
+          <ul id="target-options" class="target-options"></ul>
+          <details id="target-more" class="score-rules" hidden>
+            <summary>다른 구매 레벨 보기</summary>
+            <ul id="target-extra" class="target-options"></ul>
+          </details>
+          <p id="target-pricing" class="score-detail" hidden></p>
+        </section>
       </section>
       <div class="result-head"><div><p id="scope" class="eyebrow">11슬롯 결과</p><h2 id="result-title">검색하면 여기에 표시돼요</h2></div><p id="coverage" class="count">0 <span>/ 11</span></p></div>
       <label class="calculation-option"><input id="peak-mode" type="checkbox" autocomplete="off"> 고점 우선</label>
@@ -126,7 +151,7 @@
       <span>오늘 <b data-today></b></span><span>누적 <b data-total></b></span>
     </span>
   </footer>
-  <script src="./app.mjs?v=1.9.4" type="module"></script>
+  <script src="./app.mjs?v=1.10.0" type="module"></script>
   <script src="./visitor-counter.mjs?v=1.8.1" type="module"></script>
 </body>
 </html>

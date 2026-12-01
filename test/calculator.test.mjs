@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addedRanks, calculate, compareSlots, contributingCharacters, planPurchase, prepareInventory } from '../site/calculator.mjs';
+import { addedRanks, calculate, compareSlots, contributingCharacters, planPurchase, planTargetPurchase, prepareInventory } from '../site/calculator.mjs';
 import { parseProfile } from '../server/profile.mjs';
 
 test('성휘 1레벨로 11자리를 확보한 뒤 남는 광휘 10레벨로 성휘 2레벨 합성', () => {
@@ -65,6 +65,19 @@ test('같은 최저 레벨이 여러 개면 한 슬롯만 다음 단계로 올�
   const direct = plans.find(plan => plan.level === 10);
   assert.equal(direct.quantity, 2);
   assert.deepEqual(direct.slots, [11, ...Array(10).fill(10)]);
+});
+
+test('목표 구매량은 11슬롯을 채우는 각 레벨의 최소 수량', () => {
+  const gems = [{ type: '겁화', level: 10, quantity: 10 }, { type: '작열', level: 9 }];
+  assert.deepEqual(planTargetPurchase(gems, 9), []);
+  assert.deepEqual(planTargetPurchase(gems, 10).slice(0, 2), [{ level: 10, quantity: 1 }, { level: 9, quantity: 2 }]);
+  assert.deepEqual(planTargetPurchase(gems, 11).slice(0, 2), [{ level: 10, quantity: 23 }, { level: 9, quantity: 68 }]);
+  assert.deepEqual(planTargetPurchase(gems, 12).slice(0, 2), [{ level: 10, quantity: 56 }, { level: 9, quantity: 167 }]);
+  const plan = planTargetPurchase([], 12).at(-1);
+  assert.deepEqual(plan, { level: 1, quantity: 1299078 });
+  const buy = quantity => [{ type: '광휘', level: 1, quantity: 999999 }, { type: '광휘', level: 1, quantity: quantity - 999999 }];
+  assert.equal(calculate(buy(plan.quantity)).floor, 12);
+  assert.ok(calculate(buy(plan.quantity - 1)).floor < 12);
 });
 
 test('원정대 합산은 그대로 남은 등급을 빼고 빈 슬롯과 등급 변화만 비교', () => {

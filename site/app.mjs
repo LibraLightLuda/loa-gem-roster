@@ -1,4 +1,4 @@
-import { addedRanks, calculate, compareSlots, contributingCharacters, planPurchase, prepareInventory, rankLabel, remainingGems, SLOT_COUNT, transferRank, valueLoadout } from './calculator.mjs?v=1.9.4';
+import { addedRanks, calculate, compareSlots, contributingCharacters, planPurchase, planTargetPurchase, prepareInventory, rankLabel, remainingGems, SLOT_COUNT, transferRank, valueLoadout } from './calculator.mjs?v=1.10.0';
 
 const byId = id => document.getElementById(id);
 const nameInput = byId('name');
@@ -196,6 +196,52 @@ function summarizeSlots(slots) {
 const rankIcon = rank => rank > 10 ? gemIcon('성휘', rank - 10) : gemIcon(rank ? '광휘' : '', rank);
 const formatGold = amount => `${amount.toLocaleString('ko-KR')} G`;
 
+function renderTargetPurchase() {
+  if (!scoreLoadout) return;
+  const target = Number(byId('target-rank').value);
+  const { slots, gems } = scoreLoadout;
+  const ready = slots.filter(rank => rank >= target).length;
+  const prices = priceSnapshot?.prices;
+  const plans = planTargetPurchase(gems, target).map(plan => ({
+    ...plan,
+    cost: prices ? plan.quantity * prices[plan.level] : null,
+  }));
+  if (prices) plans.sort((a, b) => a.cost - b.cost || a.quantity - b.quantity);
+  const cheapest = prices ? plans[0] : null;
+  const fewest = plans.reduce((best, plan) => !best || plan.quantity < best.quantity ? plan : best, null);
+  const ordered = fewest ? [fewest, ...plans.filter(plan => plan !== fewest)] : [];
+  byId('target-status').textContent = plans.length
+    ? `현재 목표 이상 ${ready}/${SLOT_COUNT}슬롯 · 아래 구매안 중 하나면 목표를 달성해요.`
+    : `보유 보석으로 ${SLOT_COUNT}슬롯 모두 ${rankLabel(target)} 이상을 채울 수 있어요.`;
+  const rows = ordered.map(plan => {
+    const { level, quantity, cost } = plan;
+    const row = document.createElement('li');
+    const buy = document.createElement('strong');
+    buy.textContent = `${level}레벨 겁화·작열 ×${quantity.toLocaleString('ko-KR')}`;
+    row.append(buy);
+    if (plan === fewest) {
+      const tag = document.createElement('small');
+      tag.textContent = '최소 구매 수량';
+      row.append(tag);
+    }
+    if (cost !== null) {
+      const gold = document.createElement('span');
+      gold.className = 'target-cost';
+      gold.textContent = `${plan === cheapest ? '예상 최저 ' : ''}${formatGold(cost)}`;
+      row.append(gold);
+    }
+    return row;
+  });
+  byId('target-options').replaceChildren(...rows.slice(0, 3));
+  byId('target-extra').replaceChildren(...rows.slice(3));
+  byId('target-more').hidden = rows.length <= 3;
+  const pricing = byId('target-pricing');
+  pricing.hidden = !plans.length;
+  pricing.textContent = prices
+    ? `구매안별로 한 레벨씩 비교합니다. ${priceSnapshot.stale ? '마지막 저장 시세' : '레벨별 즉시구매 최저가'} 기준 추정치이며 실제 비용은 매물에 따라 달라질 수 있어요.`
+    : priceRequest ? '예상 골드 확인 중…' : '현재 시세를 확인할 수 없어요.';
+}
+
 function renderGold() {
   const total = byId('gold-total');
   const breakdown = byId('gold-breakdown');
@@ -232,6 +278,7 @@ function refreshGoldPrices() {
     .finally(() => {
       priceRequest = null;
       renderGold();
+      renderTargetPurchase();
     });
 }
 
@@ -259,8 +306,12 @@ function renderPrimaryScore(roster) {
 
   const gems = roster.characters.flatMap(character => character.gems);
   const { slots, score, floor, nextRank, plans } = planPurchase(gems);
-  scoreLoadout = { slots, remaining: remainingGems(gems, slots) };
+  scoreLoadout = { slots, gems, remaining: remainingGems(gems, slots) };
+  const target = byId('target-rank');
+  target.selectedIndex = Math.min(target.options.length, nextRank) - 1;
+  byId('target-more').open = false;
   renderGold();
+  renderTargetPurchase();
   const partial = !roster.rosterKnown || roster.unavailable.length || roster.characters.some(character => character.unknown);
   byId('score-scope').textContent = `${roster.name} 원정대 · 균등 배분${partial ? ' · 확인된 보석 기준' : ''}`;
   byId('score-number').textContent = score.toLocaleString('ko-KR');
@@ -583,6 +634,7 @@ byId('reset').addEventListener('click', () => {
   render();
 });
 peakMode.addEventListener('change', render);
+byId('target-rank').addEventListener('change', renderTargetPurchase);
 renderRecent();
 addRow();
 render();
