@@ -13,7 +13,7 @@ export default {
     const name = (url.searchParams.get('name') ?? '').trim().normalize('NFC');
     if (!validName.test(name)) return error('한글, 영문 또는 숫자로 닉네임을 입력해 주세요.', 400);
     const cache = globalThis.caches?.default;
-    url.search = new URLSearchParams({ name }).toString();
+    url.search = new URLSearchParams({ name, v: '2' }).toString();
     const hit = await cache?.match(url.href).catch(() => undefined);
     if (hit) return hit;
 

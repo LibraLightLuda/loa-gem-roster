@@ -1,10 +1,14 @@
-import { calculate, rankLabel, SLOT_COUNT } from './calculator.mjs?v=1.2.0';
+import { calculate, rankLabel, SLOT_COUNT } from './calculator.mjs?v=1.3.0';
 
 const byId = id => document.getElementById(id);
 const nameInput = byId('name');
 const message = byId('message');
 const search = byId('search');
 const searchButton = search.querySelector('button');
+const recent = byId('recent');
+const recentList = byId('recent-list');
+const recentKey = 'loa-gem-roster:recent-searches';
+const validNickname = /^[\p{L}\p{N}]{1,20}$/u;
 const results = byId('results');
 const peakMode = byId('peak-mode');
 const manual = byId('manual');
@@ -24,7 +28,35 @@ const demo = {
 let current = null;
 let entered = [];
 let activeLookup;
+let recentNames = [];
 const quantity = gems => gems.reduce((total, gem) => total + (gem.quantity ?? 1), 0);
+
+try {
+  const saved = JSON.parse(localStorage.getItem(recentKey) ?? '[]');
+  if (Array.isArray(saved)) {
+    recentNames = [...new Set(saved.filter(name => typeof name === 'string' && validNickname.test(name)))].slice(0, 20);
+  }
+} catch { /* Recent searches still work in this tab. */ }
+
+function renderRecent() {
+  recent.hidden = recentNames.length === 0;
+  recentList.replaceChildren(...recentNames.map(name => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = name;
+    button.addEventListener('click', () => {
+      nameInput.value = name;
+      search.requestSubmit();
+    });
+    return button;
+  }));
+}
+
+function rememberSearch(name) {
+  recentNames = [name, ...recentNames.filter(previous => previous.toLowerCase() !== name.toLowerCase())].slice(0, 20);
+  try { localStorage.setItem(recentKey, JSON.stringify(recentNames)); } catch { /* Keep the in-tab list. */ }
+  renderRecent();
+}
 
 function gemIcon(type, level) {
   const image = document.createElement(iconType[type] ? 'img' : 'i');
@@ -50,13 +82,16 @@ function showMessage(text = '', problem = false) {
 function render() {
   const characters = current?.characters ?? [];
   const equipped = characters.flatMap(character => character.gems);
+  const restored = quantity(equipped.filter(gem => gem.adjustment === 'restorable'));
+  const converted = quantity(equipped.filter(gem => gem.adjustment === 'bound8'));
+  const selectedLevel = characters.find(character => character.name === current?.name)?.itemLevel;
   const peak = peakMode.checked;
   const { floor, slots, excluded } = calculate([...equipped, ...entered], true, peak);
   const filled = slots.filter(Boolean).length;
   const unknown = characters.reduce((sum, character) => sum + character.unknown, 0);
   const missing = current?.unavailable?.length ?? 0;
   const incomplete = unknown || missing || (current && !current.rosterKnown);
-  byId('scope').textContent = current ? `${current.name} · ${current.server}${incomplete ? ' · 일부 확인' : ''}`
+  byId('scope').textContent = current ? `${current.name} · ${current.server}${selectedLevel ? ` · 아이템 Lv. ${selectedLevel}` : ''}${incomplete ? ' · 일부 확인' : ''}`
     : entered.length ? '직접 입력 · 11슬롯 결과' : '11슬롯 결과';
   let title = '검색하면 여기에 표시돼요';
   if (filled && peak) title = `최고 ${rankLabel(slots[0])}`;
@@ -88,18 +123,36 @@ function render() {
   if (current !== demo) notes.push('자동 집계 범위는 같은 서버의 공개 장착 보석입니다. 미장착 보석은 직접 입력해 합산할 수 있어요.');
   byId('summary').textContent = notes.join(' ');
   byId('summary').hidden = !notes.length;
+  const adjustment = byId('gem-adjustment');
+  adjustment.hidden = !restored && !converted;
+  const counts = [];
+  if (restored) counts.push(`복원 가능한 광휘 ${restored}개`);
+  if (converted) {
+    const characterCount = characters.filter(character => character.gems.some(gem => gem.adjustment === 'bound8')).length;
+    counts.push(`귀속 광휘 8레벨 → 거래 가능 7레벨 ${converted}개 (${characterCount}명)`);
+  }
+  byId('adjustment-counts').textContent = counts.join(' · ');
+  byId('conversion-note').hidden = !converted;
   byId('breakdown').hidden = !characters.length;
-  byId('totals').textContent = `· ${characters.length}명 · 거래 가능 ${quantity(equipped)}개`;
+  byId('totals').textContent = `· ${characters.length}명 · 계산 반영 ${quantity(equipped)}개`;
   byId('roster-list').replaceChildren(...[...characters, ...(current?.unavailable ?? []).map(name => ({ name }))].map(character => {
     const row = document.createElement('div');
     row.className = 'roster-row';
     const heading = document.createElement('span');
-    heading.textContent = character.name;
+    heading.className = 'roster-character';
+    heading.append(document.createTextNode(character.name));
+    if (character.itemLevel) {
+      const level = document.createElement('small');
+      level.textContent = `아이템 Lv. ${character.itemLevel}`;
+      heading.append(level);
+    }
     const detail = document.createElement('div');
     detail.className = 'roster-gems';
     const groups = new Map();
     for (const gem of character.gems ?? []) {
-      const key = `${gem.type} ${gem.level}레벨`;
+      const original = `${gem.type} ${gem.level}레벨`;
+      const key = gem.adjustment === 'bound8' ? '귀속 광휘 8레벨 → 거래 가능 7레벨'
+        : gem.adjustment === 'restorable' ? `${original} (복원 가능)` : original;
       const group = groups.get(key) ?? { ...gem, count: 0 };
       group.count += gem.quantity ?? 1;
       groups.set(key, group);
@@ -112,8 +165,8 @@ function render() {
       detail.append(group);
     }
     const status = character.gems ? [
-      !groups.size ? '거래 가능 0개' : '',
-      character.excluded ? `거래 불가 ${character.excluded}개` : '',
+      !groups.size ? '계산 반영 0개' : '',
+      character.excluded ? `거래 불가 제외 ${character.excluded}개` : '',
       character.unknown ? `확인 불가 ${character.unknown}개` : '',
     ].filter(Boolean).join(' · ') : '조회 실패';
     if (status) detail.append(document.createTextNode(status));
@@ -131,7 +184,7 @@ function setBusy(busy) {
 search.addEventListener('submit', async event => {
   event.preventDefault();
   const name = nameInput.value.trim().normalize('NFC');
-  if (!/^[\p{L}\p{N}]{1,20}$/u.test(name)) {
+  if (!validNickname.test(name)) {
     showMessage('닉네임을 한글, 영문 또는 숫자로 입력해 주세요.', true);
     return;
   }
@@ -144,11 +197,12 @@ search.addEventListener('submit', async event => {
   showMessage(`${name}의 원정대와 장착 보석을 조회하는 중입니다.`);
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(23000)]);
   try {
-    const response = await fetch(`${endpoint}?${new URLSearchParams({ name })}`, { signal });
+    const response = await fetch(`${endpoint}?${new URLSearchParams({ name, v: '2' })}`, { signal });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || '검색에 실패했습니다.');
     if (request.signal.aborted) return;
     current = data;
+    rememberSearch(data.name);
     render();
     showMessage();
   } catch (error) {
@@ -230,5 +284,6 @@ byId('reset').addEventListener('click', () => {
   render();
 });
 peakMode.addEventListener('change', render);
+renderRecent();
 addRow();
 render();

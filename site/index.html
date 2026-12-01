@@ -7,7 +7,7 @@
   <meta name="description" content="로스트아크 원정대의 공개 장착 보석을 모아 2부 전환 후 채울 수 있는 최고 11슬롯을 계산합니다.">
   <title>원정대 보석실 · 로스트아크 2부 보석 계산기</title>
   <link rel="icon" href="./assets/loa/radiant-10.png" type="image/png">
-  <link rel="stylesheet" href="./style.css?v=1.2.0">
+  <link rel="stylesheet" href="./style.css?v=1.3.0">
 </head>
 <body>
   <header class="top"><div class="shell bar">
@@ -16,7 +16,7 @@
   </div></header>
   <main class="shell">
     <section class="hero" aria-labelledby="title">
-      <img class="hero-art" src="./assets/hero.webp" alt="" fetchpriority="high" width="1000" height="667">
+      <img class="hero-art" src="./assets/loa/radiant-10.png" alt="" width="64" height="64">
       <div class="hero-copy">
         <p class="eyebrow">로스트아크 2부 보석 계산기</p>
         <h1 id="title">내 원정대 보석으로<br>어디까지 채울까?</h1>
@@ -27,6 +27,7 @@
           <button type="submit">원정대 검색</button>
         </form>
         <div class="quick"><button id="demo" type="button" class="text-btn">예시 보기</button><span aria-hidden="true">·</span><button id="manual-link" type="button" class="text-btn">보석 직접 입력</button></div>
+        <nav class="recent" id="recent" aria-label="최근 검색" hidden><span>최근 검색</span><div id="recent-list" class="recent-list"></div></nav>
       </div>
     </section>
 
@@ -37,6 +38,10 @@
       <ol id="slots" class="slots" aria-label="추천 보석 11슬롯"></ol>
       <p id="plan" class="plan" aria-live="polite" hidden></p>
       <p id="summary" class="summary">같은 서버의 공개 장착 보석만 자동 집계합니다. 미장착 보석이 있다면 직접 입력해 합산할 수 있어요.</p>
+      <div id="gem-adjustment" class="gem-adjustment" hidden>
+        <p id="adjustment-counts"></p>
+        <p id="conversion-note" hidden>귀속 8레벨은 거래 가능 7레벨을 선택한다고 가정했습니다. 공식 선택 상자 대상은 일부 유료 성장 상품 및 낙원 획득분입니다.</p>
+      </div>
       <details id="breakdown" hidden><summary>집계 내역 <span id="totals"></span></summary><div id="roster-list" class="roster-list"></div></details>
     </section>
 
@@ -61,6 +66,6 @@
     </section>
   </main>
   <footer class="shell footer">로스트아크 팬 도구 · 캐릭터 정보 제공 로스트아크 전투정보실</footer>
-  <script src="./app.mjs?v=1.2.0" type="module"></script>
+  <script src="./app.mjs?v=1.3.0" type="module"></script>
 </body>
 </html>

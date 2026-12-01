@@ -7,6 +7,8 @@ export function parseProfile(html) {
   const server = html.match(/class="profile-character-info__server"[^>]*>\s*@([^<]+)/)?.[1].trim();
   const name = html.match(/class="profile-character-info__name"[^>]*>([^<]+)/)?.[1].trim();
   if (!name || !server || !html.includes('id="profile-jewel"')) throw new Error('프로필 형식 변경');
+  const levelText = html.match(/<span>\s*장착 아이템 레벨\s*<\/span>\s*<span>([^]*?)<\/span>/)?.[1] ?? '';
+  const itemLevel = clean(levelText).replace(/^Lv\.\s*/, '');
 
   const roster = html.match(/id="expand-character-list"[\s\S]*?레이어 닫기<\/button>/)?.[0];
   const characters = [];
@@ -29,11 +31,23 @@ export function parseProfile(html) {
   for (const [, id] of slots) {
     const tooltip = tooltips.get(id) ?? [];
     const title = clean(tooltip.find(field => field?.type === 'NameTagBox')?.value ?? '');
-    const trade = tooltip.filter(field => field?.type === 'MultiTextBox' && typeof field.value === 'string')
+    const textByType = type => tooltip.filter(field => field?.type === type && typeof field.value === 'string')
       .map(field => clean(field.value)).join(' ');
-    const match = title.match(/^(\d+)레벨\s+(겁화|작열|광휘|성휘|멸화|홍염)의 보석(?:\s|$)/);
-    if (/귀속/.test(title) || /거래\s*불가/.test(trade)) excluded++;
-    else if (match && /거래\s*가능/.test(trade)) gems.push({ type: match[2], level: Number(match[1]) });
+    const trade = textByType('MultiTextBox');
+    const details = textByType('SingleTextBox');
+    const match = title.match(/^(\d+)레벨\s+(겁화|작열|광휘|성휘|멸화|홍염)의 보석(?=\s|\(|$)/);
+    const type = match?.[2];
+    const level = Number(match?.[1]);
+    const markedBound = /귀속/.test(title);
+    const bound = markedBound || /(?:캐릭터|원정대)\s*귀속/.test(details);
+    const untradable = /거래\s*불가/.test(trade);
+    const restorable = type === '광휘' && !markedBound
+      && /보석 전문가에게 복원할 수 있|조율 이전의 상태로 되돌립니다/.test(details)
+      && !/복원\s*(?:이\s*)?불가/.test(details);
+    if (restorable && (bound || untradable)) gems.push({ type, level, adjustment: 'restorable' });
+    else if (type === '광휘' && level === 8 && bound) gems.push({ type, level: 7, adjustment: 'bound8' });
+    else if (bound || untradable) excluded++;
+    else if (match && /거래\s*가능/.test(trade)) gems.push({ type, level });
     else unknown++;
   }
 
@@ -41,7 +55,8 @@ export function parseProfile(html) {
     || !html.includes('class="jewel-effect__wrap"')
     || gems.some(gem => gem.type === '성휘')
     || (gems.length > 0 && gems.every(gem => gem.type === '광휘') && !html.includes('조율된 보석은 보석 프리셋'));
-  return { name, server, roster: roster && characters.length ? [...new Set(characters)] : [name],
+  return { name, server, itemLevel: /^\d[\d,]*(?:\.\d+)?$/.test(itemLevel) ? itemLevel : null,
+    roster: roster && characters.length ? [...new Set(characters)] : [name],
     rosterKnown: Boolean(roster && characters.length), gems, excluded, unknown, unsupported };
 }
 
@@ -76,7 +91,7 @@ export async function lookup(name, { fetchPage = fetch, deadline = Date.now() + 
   if (all.some(profile => profile.unsupported)) return { unsupported: true, name: selected.name };
   return {
     name: selected.name, server: selected.server, rosterKnown: selected.rosterKnown,
-    characters: all.map(({ name, gems, excluded, unknown }) => ({ name, gems, excluded, unknown }))
+    characters: all.map(({ name, itemLevel, gems, excluded, unknown }) => ({ name, itemLevel, gems, excluded, unknown }))
       .sort((first, second) => selected.roster.indexOf(first.name) - selected.roster.indexOf(second.name)),
     unavailable, updated: new Date().toISOString(),
   };

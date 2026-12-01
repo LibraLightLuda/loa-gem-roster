@@ -41,17 +41,33 @@ test('멸화·홍염 이관과 저레벨 사전 합성', () => {
 
 test('공개 프로필 파서는 다른 서버와 거래 불가·불명 보석을 분리', () => {
   const group = (server, name) => `<strong class="profile-character-list__server">@${server}</strong><ul><button onclick="location.href='/Profile/Character/${name}'"></button></ul>`;
-  const gem = (id, type, trade) => [
+  const gem = (id, type, trade, { level = 10, suffix = '', detail = '' } = {}) => [
     `<span id="gem${id}" class="jewel_btn" data-grade="5" data-item="SomeGem_${id}"></span>`,
-    `    "SomeGem_${id}": {\n      "Element_000": {"type":"NameTagBox","value":"10레벨 ${type}의 보석"},\n      "Element_001": {"type":"MultiTextBox","value":"|<font>${trade}</font>"},\n      "Element_999": null\n    }`,
+    `    "SomeGem_${id}": {\n      "Element_000": {"type":"NameTagBox","value":"${level}레벨 ${type}의 보석${suffix}"},\n      "Element_001": {"type":"MultiTextBox","value":"|<font>${trade}</font>"},\n      "Element_002": {"type":"SingleTextBox","value":"${detail}"},\n      "Element_999": null\n    }`,
   ].join('\n');
   const html = `<span class="profile-character-info__name">테스트</span><span class="profile-character-info__server">@루페온</span>
+  <div><span>장착 아이템 레벨</span><span><small>Lv.</small>1,784<small>.16</small></span></div>
+  <div><span>전투력</span><span>4,978.38</span></div>
   <div id="expand-character-list">${group('루페온', '테스트')}${group('카단', '다른서버')}레이어 닫기</button>
-  <div id="profile-jewel"><div class="jewel-effect__wrap">\n${gem('00', '작열', '거래가능')}\n${gem('01', '겁화', '거래 불가')}\n${gem('02', '광휘', '확인불가')}`;
+  <div id="profile-jewel"><div class="jewel-effect__wrap">\n${[
+    gem('00', '작열', '거래가능'),
+    gem('01', '겁화', '거래 불가'),
+    gem('02', '광휘', '확인불가'),
+    gem('03', '광휘', '거래 불가', { level: 8, detail: '캐릭터 귀속됨, 보석 전문가에게 복원할 수 있으며' }),
+    gem('04', '광휘', '거래 불가', { level: 8, suffix: ' (귀속)', detail: '캐릭터 귀속됨, 해당 보석은 복원이 불가능합니다.' }),
+    gem('05', '광휘', '거래 불가', { level: 7, suffix: ' (귀속)', detail: '캐릭터 귀속됨' }),
+    gem('06', '광휘', '거래 가능', { level: 8 }),
+  ].join('\n')}`;
   const profile = parseProfile(html);
   assert.deepEqual(profile.roster, ['테스트']);
-  assert.deepEqual(profile.gems, [{ type: '작열', level: 10 }]);
-  assert.equal(profile.excluded, 1);
+  assert.equal(profile.itemLevel, '1,784.16');
+  assert.deepEqual(profile.gems, [
+    { type: '작열', level: 10 },
+    { type: '광휘', level: 8, adjustment: 'restorable' },
+    { type: '광휘', level: 7, adjustment: 'bound8' },
+    { type: '광휘', level: 8 },
+  ]);
+  assert.equal(profile.excluded, 2);
   assert.equal(profile.unknown, 1);
   assert.equal(profile.unsupported, false);
   assert.equal(parseProfile('캐릭터 정보가 없습니다.'), null);
