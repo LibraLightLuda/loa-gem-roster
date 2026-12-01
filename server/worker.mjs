@@ -1,5 +1,6 @@
 import { lookup, validName } from './profile.mjs';
 import { visits } from './visits.mjs';
+import { gemPrices } from './gem-prices.mjs';
 
 const pagesOrigin = 'https://libralightluda.github.io';
 
@@ -10,6 +11,16 @@ export default {
     const error = (message, status) => Response.json({ error: message }, { status, headers });
     if (url.pathname === '/') return Response.redirect(`${pagesOrigin}/loa-gem-roster/`, 302);
     if (url.pathname === '/api/visits') return visits(request, env?.DB, pagesOrigin, headers);
+    if (url.pathname === '/api/gem-prices') {
+      if (request.method !== 'GET') return error('GET으로 조회해 주세요.', 405);
+      try {
+        const prices = await gemPrices(env.DB);
+        if (prices) return Response.json(prices, { headers: { ...headers, 'Cache-Control': 'no-store' } });
+      } catch (cause) {
+        console.error('Gem price cache unavailable', cause instanceof Error ? cause.message : 'unknown');
+      }
+      return error('보석 시세를 불러오지 못했습니다.', 503);
+    }
     if (url.pathname !== '/api/roster') return error('요청 경로를 찾을 수 없습니다.', 404);
     if (request.method !== 'GET') return error('GET으로 조회해 주세요.', 405);
     const name = (url.searchParams.get('name') ?? '').trim().normalize('NFC');

@@ -1,4 +1,4 @@
-import { calculate, planPurchase, prepareInventory, rankLabel, SLOT_COUNT, transferRank } from './calculator.mjs?v=1.7.0';
+import { calculate, planPurchase, rankLabel, remainingGems, SLOT_COUNT, transferRank, valueLoadout } from './calculator.mjs?v=1.8.0';
 
 const byId = id => document.getElementById(id);
 const nameInput = byId('name');
@@ -36,6 +36,9 @@ let activeLookup;
 let activeCombine;
 let recentNames = [];
 let scoredRoster;
+let scoreLoadout;
+let priceSnapshot;
+let priceRequest;
 const quantity = gems => gems.reduce((total, gem) => total + (gem.quantity ?? 1), 0);
 
 try {
@@ -96,32 +99,6 @@ function conversionLabel(gem) {
   return `${original} → ${rankLabel(rank)}`;
 }
 
-function renderConversions(gems, legacyTransferred) {
-  const priority = { bound8: 0, restorable: 1 };
-  const conversions = new Map();
-  for (const gem of gems) {
-    const label = conversionLabel(gem);
-    if (!label) continue;
-    const item = conversions.get(label) ?? { count: 0, priority: priority[gem.adjustment] ?? 2 };
-    item.count += gem.quantity ?? 1;
-    conversions.set(label, item);
-  }
-  if (legacyTransferred) {
-    conversions.set('멸화·홍염 1~2레벨 → 3레벨로 합성 → 광휘 1레벨', { count: legacyTransferred, priority: 3 });
-  }
-  const ordered = [...conversions].sort(([, first], [, second]) => first.priority - second.priority);
-  const rows = ordered.map(([label, { count }]) => {
-    const row = document.createElement('li');
-    const total = document.createElement('b');
-    total.textContent = `${count.toLocaleString('ko-KR')}개`;
-    row.append(document.createTextNode(`${label} `), total);
-    return row;
-  });
-  byId('gem-adjustment').hidden = !rows.length;
-  byId('conversion-note').hidden = !gems.some(gem => gem.adjustment === 'bound8');
-  byId('adjustment-counts').replaceChildren(...rows);
-}
-
 function rosterNames(roster) {
   return new Set([roster.name, ...roster.characters.map(character => character.name), ...roster.unavailable]
     .map(name => name.normalize('NFC').toLowerCase()));
@@ -158,14 +135,74 @@ function summarizeSlots(slots) {
   return [...ranks].map(([rank, count]) => `${rankLabel(rank)} ×${count}`).join(' · ');
 }
 
+const rankIcon = rank => rank > 10 ? gemIcon('성휘', rank - 10) : gemIcon(rank ? '광휘' : '', rank);
+const formatGold = amount => `${amount.toLocaleString('ko-KR')} G`;
+
+function renderGold() {
+  const total = byId('gold-total');
+  const breakdown = byId('gold-breakdown');
+  const updated = byId('gold-updated');
+  breakdown.hidden = !priceSnapshot || !scoreLoadout;
+  if (breakdown.hidden) {
+    total.textContent = priceRequest ? '시세 확인 중' : '시세 확인 불가';
+    updated.textContent = '';
+    return;
+  }
+  const { slots, remaining } = scoreLoadout;
+  const { equipped, spare, spareSlots } = valueLoadout(slots, remaining, priceSnapshot.prices);
+  total.textContent = formatGold(equipped + spare);
+  breakdown.textContent = `장착 ${formatGold(equipped)} · 잔여 ${spareSlots.length}개 ${formatGold(spare)}`;
+  const time = new Date(priceSnapshot.checkedAt).toLocaleString('ko-KR', {
+    timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+  updated.textContent = ` · ${time} 확인${priceSnapshot.stale ? ' · 마지막 저장본' : ''}`;
+}
+
+function refreshGoldPrices() {
+  if (priceRequest) return;
+  priceRequest = fetch(endpoint.replace(/roster$/, 'gem-prices'), { signal: AbortSignal.timeout(12000) })
+    .then(async response => {
+      if (!response.ok) throw new Error('Price source unavailable');
+      const snapshot = await response.json();
+      if (snapshot.prices?.length !== 11 || snapshot.prices.slice(1).some(price => !Number.isSafeInteger(price) || price <= 0)
+        || !Number.isFinite(snapshot.checkedAt)) throw new Error('Invalid prices');
+      priceSnapshot = snapshot;
+    })
+    .catch(() => {
+      if (priceSnapshot) priceSnapshot.stale = true;
+    })
+    .finally(() => {
+      priceRequest = null;
+      renderGold();
+    });
+}
+
+function renderLeftovers(remaining, filled) {
+  byId('leftover-gems').hidden = !filled;
+  byId('leftover-empty').hidden = Boolean(remaining.length);
+  const count = remaining.reduce((sum, item) => sum + item.count, 0);
+  byId('leftover-count').textContent = `${count.toLocaleString('ko-KR')}개`;
+  byId('leftover-list').replaceChildren(...remaining.map(({ rank, count }) => {
+    const item = document.createElement('li');
+    item.append(rankIcon(rank), `${rankLabel(rank)} ×${count.toLocaleString('ko-KR')}`);
+    return item;
+  }));
+}
+
 function renderPrimaryScore(roster) {
   if (scoredRoster === roster) return;
   scoredRoster = roster;
   const panel = byId('primary-score');
   panel.hidden = !roster;
-  if (!roster) return;
+  if (!roster) {
+    scoreLoadout = null;
+    return;
+  }
 
-  const { slots, score, floor, nextRank, plans } = planPurchase(roster.characters.flatMap(character => character.gems));
+  const gems = roster.characters.flatMap(character => character.gems);
+  const { slots, score, floor, nextRank, plans } = planPurchase(gems);
+  scoreLoadout = { slots, remaining: remainingGems(gems, slots) };
+  renderGold();
   const partial = !roster.rosterKnown || roster.unavailable.length || roster.characters.some(character => character.unknown);
   byId('score-scope').textContent = `${roster.name} 원정대 · 균등 배분${partial ? ' · 확인된 보석 기준' : ''}`;
   byId('score-number').textContent = score.toLocaleString('ko-KR');
@@ -218,8 +255,7 @@ function render() {
   byId('slots').replaceChildren(...slots.map(rank => {
     const li = document.createElement('li');
     li.className = `slot ${rank > 10 ? 'high' : rank ? '' : 'empty'}`;
-    const image = rank > 10 ? gemIcon('성휘', rank - 10) : gemIcon(rank ? '광휘' : '', rank);
-    li.append(image, document.createTextNode(rankLabel(rank)));
+    li.append(rankIcon(rank), document.createTextNode(rankLabel(rank)));
     return li;
   }));
   const plan = byId('plan');
@@ -231,12 +267,13 @@ function render() {
   if (missing) notes.push(`캐릭터 ${missing}명의 정보를 가져오지 못했습니다.`);
   if (unknown) notes.push(`보석 ${unknown}개의 거래 가능 여부 또는 종류를 확인하지 못했습니다.`);
   if (excluded) notes.push(`3레벨까지 합성할 수 없는 1~2레벨 멸화·홍염 ${excluded}개를 제외했습니다.`);
+  if (gems.some(gem => gem.adjustment === 'bound8')) notes.push('교환 대상 귀속 광휘 8레벨은 거래 가능 광휘 7레벨로 가정했습니다.');
   if (peak && floor) notes.push(`11슬롯을 채운 구성에서 가장 낮은 보석은 ${rankLabel(floor)}입니다.`);
   else if (peak && filled) notes.push(`보유 보석으로 채울 수 있는 ${filled}슬롯을 확보한 구성입니다.`);
   if (current !== demo) notes.push('각 닉네임의 서버에 있는 원정대 공개 장착 보석을 집계합니다. 미장착 보석은 직접 입력해 합산할 수 있어요.');
   byId('summary').textContent = notes.join(' ');
   byId('summary').hidden = !notes.length;
-  renderConversions(gems, prepareInventory(gems).legacyTransferred);
+  renderLeftovers(remainingGems(gems, slots), filled);
   renderCombinedRosters();
   byId('breakdown').hidden = !characters.length;
   byId('totals').textContent = `· ${characters.length}명 · 계산 반영 ${quantity(equipped)}개`;
@@ -297,6 +334,7 @@ function setBusy(busy) {
 }
 
 async function fetchRoster(name, request) {
+  refreshGoldPrices();
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(23000)]);
   const response = await fetch(`${endpoint}?${new URLSearchParams({ name, v: '2' })}`, { signal });
   const data = await response.json();

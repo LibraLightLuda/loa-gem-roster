@@ -1,9 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
 export function localDatabase() {
   const database = new DatabaseSync(':memory:');
-  database.exec(readFileSync(new URL('../drizzle/0000_visitor_counts.sql', import.meta.url), 'utf8'));
+  const migrations = new URL('../drizzle/', import.meta.url);
+  for (const migration of readdirSync(migrations).filter(name => name.endsWith('.sql')).sort()) {
+    database.exec(readFileSync(new URL(migration, migrations), 'utf8'));
+  }
   return {
     prepare(sql) {
       const statement = database.prepare(sql);
@@ -12,8 +15,10 @@ export function localDatabase() {
           return {
             first: () => statement.get(...values),
             all: () => ({ results: statement.all(...values) }),
+            run: () => statement.run(...values),
           };
         },
+        first: () => statement.get(),
       };
     },
     batch(statements) {

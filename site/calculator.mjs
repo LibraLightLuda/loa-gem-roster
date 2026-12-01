@@ -75,6 +75,33 @@ export function calculate(gems, fuseLegacy = true, peak = false) {
 export const MAX_SCORE = 1000;
 const gemScore = slots => Math.round(MAX_SCORE * slots.reduce((sum, rank) => sum + rank, 0) / (SLOT_COUNT * MAX_RANK));
 
+export function remainingGems(gems, slots) {
+  const { counts } = prepareInventory(gems);
+  for (const rank of slots) if (rank) counts[rank]--;
+  // Reserve the selected loadout and synthesize only what each deficit needs.
+  for (let rank = MAX_RANK; rank > 1; rank--) {
+    if (counts[rank] >= 0) continue;
+    counts[rank - 1] += counts[rank] * (rank === MAX_RANK ? 2 : 3);
+    counts[rank] = 0;
+  }
+  return counts.flatMap((count, rank) => count > 0 ? [{ rank, count }] : []).reverse();
+}
+
+export function valueLoadout(slots, remaining, prices) {
+  const spareSlots = [];
+  for (const { rank, count } of remaining) {
+    const included = Math.min(3 - spareSlots.length, count);
+    spareSlots.push(...Array(included).fill(rank));
+    if (spareSlots.length === 3) break;
+  }
+  const gold = ranks => ranks.reduce((total, rank) => {
+    if (!rank) return total;
+    const materials = rank === 12 ? 6 : rank === 11 ? 3 : 1;
+    return total + prices[Math.min(rank, 10)] * materials;
+  }, 0);
+  return { equipped: gold(slots), spare: gold(spareSlots), spareSlots };
+}
+
 export function planPurchase(gems) {
   const { slots, floor } = calculate(gems);
   const score = gemScore(slots);

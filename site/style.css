@@ -464,7 +464,7 @@ button[type="submit"]:hover {
   font-size: 0.92rem;
   word-break: keep-all;
 }
-.gem-adjustment {
+.leftover-gems {
   margin: 14px 0 12px;
   padding: 12px 14px;
   border-left: 3px solid var(--accent);
@@ -473,35 +473,67 @@ button[type="submit"]:hover {
   color: var(--text);
   word-break: keep-all;
 }
-.gem-adjustment h3 {
+.leftover-gems h3 {
   color: var(--soft);
   font-size: 1rem;
 }
-.conversion-list, #combined-rosters {
+#leftover-list, #combined-rosters {
   list-style: none;
   padding: 0;
   margin: 6px 0 0;
 }
-.conversion-list li {
+#leftover-list {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  padding-block: 5px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+#leftover-list li {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
   font-size: 0.92rem;
 }
-.conversion-list li + li, #combined-rosters li + li {
+#leftover-list .gem-icon {
+  width: 23px;
+  height: 23px;
+  object-fit: contain;
+}
+#combined-rosters li + li {
   border-top: 1px solid var(--line);
 }
-.conversion-list b {
-  color: var(--soft);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-#conversion-note {
-  margin-top: 6px;
+#leftover-count {
   color: var(--muted);
   font-size: 0.85rem;
+}
+.gold-value {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-left: 3px solid #eabf67;
+  background: #30251f;
+  border-radius: 6px;
+}
+.gold-value h3, .gold-source a {
+  color: #ffe0a2;
+}
+.gold-value h3 {
+  font-size: 0.95rem;
+}
+.gold-total {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: #ffd479;
+  font-size: clamp(1.1rem, 5vw, 1.65rem);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.gold-total img {
+  flex: none;
+  object-fit: contain;
+}
+.gold-source {
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 .combine {
   margin-top: 13px;
