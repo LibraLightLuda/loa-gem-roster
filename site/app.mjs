@@ -1,4 +1,4 @@
-import { calculate, rankLabel, SLOT_COUNT } from './calculator.mjs';
+import { calculate, rankLabel, SLOT_COUNT } from './calculator.mjs?v=1.2.0';
 
 const byId = id => document.getElementById(id);
 const nameInput = byId('name');
