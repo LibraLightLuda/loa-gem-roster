@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#110e19">
   <meta name="description" content="로스트아크 원정대의 공개 장착 보석을 모아 2부 전환 후 채울 수 있는 최고 11슬롯을 계산합니다.">
   <title>원정대 보석실 · 로스트아크 2부 보석 계산기</title>
-  <link rel="icon" href="./assets/gem.webp" type="image/webp">
+  <link rel="icon" href="./assets/loa/radiant-10.png" type="image/png">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -20,7 +20,7 @@
       <div class="hero-copy">
         <p class="eyebrow">로스트아크 2부 보석 계산기</p>
         <h1 id="title">내 원정대 보석으로<br>어디까지 채울까?</h1>
-        <p class="intro">거래 가능한 보석을 모아 11슬롯의 최고 레벨을 확인하세요.</p>
+        <p class="intro">거래 가능한 보석으로 11슬롯을 채우면서 어디까지 합성할 수 있는지 확인하세요.</p>
         <form id="search" class="search" role="search">
           <label class="sr" for="name">로스트아크 캐릭터 닉네임</label>
           <input id="name" name="name" type="search" inputmode="search" maxlength="20" autocomplete="off" placeholder="캐릭터 닉네임 입력" required>
@@ -34,6 +34,7 @@
     <section class="results" id="results" aria-labelledby="result-title" aria-busy="false">
       <div class="result-head"><div><p id="scope" class="eyebrow">11슬롯 결과</p><h2 id="result-title">검색하면 여기에 표시돼요</h2></div><p id="coverage" class="count">0 <span>/ 11</span></p></div>
       <ol id="slots" class="slots" aria-label="추천 보석 11슬롯"></ol>
+      <p id="plan" class="plan" aria-live="polite" hidden></p>
       <p id="summary" class="summary">같은 서버의 공개 장착 보석만 자동 집계합니다. 미장착 보석이 있다면 직접 입력해 합산할 수 있어요.</p>
       <details id="breakdown" hidden><summary>집계 내역 <span id="totals"></span></summary><div id="roster-list" class="roster-list"></div></details>
     </section>

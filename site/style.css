@@ -269,12 +269,12 @@ button[type="submit"]:hover {
   white-space: nowrap;
   line-height: 1.3;
 }
-.slot img {
+.slot .gem-icon,
+.manual-preview .gem-icon {
   width: 33px;
   height: 33px;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 6px;
-  mix-blend-mode: screen;
 }
 .slot.high {
   background: linear-gradient(155deg, #45305e, #241832);
@@ -287,11 +287,26 @@ button[type="submit"]:hover {
   background: #17131f;
   color: #a69ab6;
 }
-.empty i {
+.empty-icon,
+.star-icon {
+  display: inline-grid;
+  place-items: center;
   font-size: 1.5rem;
   font-style: normal;
   line-height: 1;
+}
+.empty-icon {
   color: #796b8c;
+}
+.star-icon {
+  color: var(--soft);
+}
+.plan {
+  color: var(--soft);
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+  word-break: keep-all;
 }
 .summary,
 .manual p,
@@ -329,10 +344,27 @@ button[type="submit"]:hover {
   flex-wrap: wrap;
   font-size: 0.9rem;
 }
-.roster-row span:last-child,
+.roster-gems,
 #totals {
   color: var(--muted);
   font-size: 0.88rem;
+}
+.roster-gems {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 11px;
+}
+.roster-gems span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.roster-gems .gem-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
 }
 #breakdown {
   margin-top: 13px;
@@ -355,9 +387,14 @@ summary {
   margin: 8px 0 12px;
 }
 .manual-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 7rem) minmax(0, 6rem) minmax(0, 6rem) 38px;
   gap: 7px;
   margin: 7px 0;
+}
+.manual-preview {
+  display: grid;
+  place-items: center;
 }
 .manual-row select,
 .manual-row input {
@@ -369,7 +406,7 @@ summary {
   min-width: 0;
 }
 .manual-row input {
-  width: 6rem;
+  width: 100%;
 }
 .manual-row button {
   background: none;
@@ -513,7 +550,7 @@ summary {
   .slot {
     min-height: 62px;
   }
-  .slot img {
+  .slot .gem-icon {
     width: 26px;
     height: 26px;
   }

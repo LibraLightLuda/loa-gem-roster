@@ -34,15 +34,14 @@ export function calculate(gems, fuseLegacy = true) {
     return carry >= 0;
   }
 
-  const slots = Array(SLOT_COUNT).fill(0);
-  for (let index = 0; index < SLOT_COUNT; index++) {
-    for (let rank = MAX_RANK; rank >= slots[index]; rank--) {
-      const trial = slots.slice().fill(rank, index);
-      if (fits(trial)) {
-        slots.fill(rank, index);
-        break;
-      }
+  const filled = Math.min(SLOT_COUNT, counts.reduce((total, count) => total + count, 0));
+  const slots = Array(SLOT_COUNT).fill(0).fill(1, 0, filled);
+  // Reserve every occupied slot, then maximize each slot in descending order.
+  for (let index = 0; index < filled; index++) {
+    for (let rank = index === 0 ? MAX_RANK : slots[index - 1]; rank >= 1; rank--) {
+      slots[index] = rank;
+      if (fits(slots)) break;
     }
   }
-  return { floor: slots[0], slots, excluded };
+  return { floor: slots[SLOT_COUNT - 1], slots, excluded };
 }

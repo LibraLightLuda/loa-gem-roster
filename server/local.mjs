@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import worker from './worker.mjs';
 
-const mime = { html: 'text/html; charset=utf-8', css: 'text/css', mjs: 'text/javascript', webp: 'image/webp' };
+const mime = { html: 'text/html; charset=utf-8', css: 'text/css', mjs: 'text/javascript', webp: 'image/webp', png: 'image/png' };
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   if (url.pathname === '/api/roster') {
@@ -13,7 +13,7 @@ const server = createServer(async (request, response) => {
   }
   const path = url.pathname === '/' ? '/index.html' : url.pathname;
   try {
-    if (!/^\/(?:assets\/)?[a-z.-]+$/.test(path)) throw new Error('Invalid asset');
+    if (!/^\/(?:assets\/(?:loa\/)?)?[a-z0-9][a-z0-9.-]*$/.test(path)) throw new Error('Invalid asset');
     const file = await readFile(new URL(`../site${path}`, import.meta.url));
     response.writeHead(200, { 'Content-Type': mime[path.split('.').pop()] ?? 'application/octet-stream' });
     response.end(file);

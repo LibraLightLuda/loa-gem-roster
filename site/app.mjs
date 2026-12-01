@@ -11,6 +11,7 @@ const rows = byId('rows');
 const types = ['광휘', '겁화', '작열', '멸화', '홍염', '성휘'];
 const endpoint = ['127.0.0.1', 'localhost'].includes(location.hostname)
   ? '/api/roster' : 'https://loa-gem-roster-kr.chrcra89.chatgpt.site/api/roster';
+const iconType = { 광휘: 'radiant', 겁화: 'damage', 작열: 'cooldown', 멸화: 'legacy-damage', 홍염: 'legacy-cooldown' };
 const demo = {
   name: '예시 원정대', server: '예시 데이터', rosterKnown: true, unavailable: [],
   characters: [
@@ -23,6 +24,21 @@ let current = null;
 let entered = [];
 let activeLookup;
 const quantity = gems => gems.reduce((total, gem) => total + (gem.quantity ?? 1), 0);
+
+function gemIcon(type, level) {
+  const image = document.createElement(iconType[type] ? 'img' : 'i');
+  image.className = 'gem-icon';
+  image.setAttribute('aria-hidden', 'true');
+  if (iconType[type]) {
+    image.src = `./assets/loa/${iconType[type]}-${level}.png`;
+    image.alt = '';
+    image.decoding = 'async';
+  } else {
+    image.classList.add(type === '성휘' ? 'star-icon' : 'empty-icon');
+    image.textContent = type === '성휘' ? '✦' : '◇';
+  }
+  return image;
+}
 
 function showMessage(text = '', problem = false) {
   message.textContent = text;
@@ -40,27 +56,30 @@ function render() {
   const incomplete = unknown || missing || (current && !current.rosterKnown);
   byId('scope').textContent = current ? `${current.name} · ${current.server}${incomplete ? ' · 일부 확인' : ''}`
     : entered.length ? '직접 입력 · 11슬롯 결과' : '11슬롯 결과';
-  byId('result-title').textContent = floor ? `11슬롯 모두 ${rankLabel(floor)} 이상`
-    : filled ? `${filled}슬롯을 채울 수 있어요` : current || entered.length ? '집계된 보석으로 채울 수 있는 슬롯이 없어요' : '검색하면 여기에 표시돼요';
+  byId('result-title').textContent = filled ? `최고 ${rankLabel(slots[0])}`
+    : current || entered.length ? '집계된 보석으로 채울 수 있는 슬롯이 없어요' : '검색하면 여기에 표시돼요';
   byId('coverage').firstChild.textContent = `${filled} `;
   byId('slots').replaceChildren(...slots.map(rank => {
     const li = document.createElement('li');
     li.className = `slot ${rank > 10 ? 'high' : rank ? '' : 'empty'}`;
-    const image = document.createElement(rank ? 'img' : 'i');
-    image.setAttribute('aria-hidden', 'true');
-    if (rank) { image.src = './assets/gem.webp'; image.alt = ''; }
-    else image.textContent = '◇';
+    const image = rank > 10 ? gemIcon('성휘', rank - 10) : gemIcon(rank ? '광휘' : '', rank);
     li.append(image, document.createTextNode(rankLabel(rank)));
     return li;
   }));
+  const plan = byId('plan');
+  const ranks = new Map();
+  for (const rank of slots.filter(Boolean)) ranks.set(rank, (ranks.get(rank) ?? 0) + 1);
+  plan.hidden = !filled;
+  plan.textContent = [...ranks].map(([rank, count]) => `${rankLabel(rank)} ×${count}`).join(' · ');
 
   const notes = [];
   if (current && !current.rosterKnown) notes.push('공개 원정대 목록을 확인할 수 없어 검색한 캐릭터만 합산했습니다.');
   if (missing) notes.push(`캐릭터 ${missing}명의 정보를 가져오지 못했습니다.`);
   if (unknown) notes.push(`보석 ${unknown}개의 거래 가능 여부 또는 종류를 확인하지 못했습니다.`);
   if (excluded) notes.push(`3레벨까지 합성할 수 없는 1~2레벨 멸화·홍염 ${excluded}개를 제외했습니다.`);
+  if (floor) notes.push(`11슬롯을 채운 구성에서 가장 낮은 보석은 ${rankLabel(floor)}입니다.`);
+  else if (filled) notes.push(`보유 보석으로 채울 수 있는 ${filled}슬롯을 확보한 구성입니다.`);
   if (current !== demo) notes.push('자동 집계 범위는 같은 서버의 공개 장착 보석입니다. 미장착 보석은 직접 입력해 합산할 수 있어요.');
-  else notes.push('광휘 10레벨을 11슬롯에 확보하고, 남는 보석으로 일부 슬롯을 성휘까지 올린 예시입니다.');
   byId('summary').textContent = notes.join(' ');
   byId('breakdown').hidden = !characters.length;
   byId('totals').textContent = `· ${characters.length}명 · 거래 가능 ${quantity(equipped)}개`;
@@ -69,17 +88,28 @@ function render() {
     row.className = 'roster-row';
     const heading = document.createElement('span');
     heading.textContent = character.name;
-    const detail = document.createElement('span');
+    const detail = document.createElement('div');
+    detail.className = 'roster-gems';
     const groups = new Map();
     for (const gem of character.gems ?? []) {
       const key = `${gem.type} ${gem.level}레벨`;
-      groups.set(key, (groups.get(key) ?? 0) + (gem.quantity ?? 1));
+      const group = groups.get(key) ?? { ...gem, count: 0 };
+      group.count += gem.quantity ?? 1;
+      groups.set(key, group);
     }
-    detail.textContent = character.gems ? [
-      groups.size ? [...groups].map(([key, count]) => `${key} ×${count}`).join(' · ') : '거래 가능 0개',
+    for (const [key, gem] of groups) {
+      const group = document.createElement('span');
+      const image = gemIcon(gem.type, gem.level);
+      if (image.tagName === 'IMG') image.loading = 'lazy';
+      group.append(image, document.createTextNode(`${key} ×${gem.count}`));
+      detail.append(group);
+    }
+    const status = character.gems ? [
+      !groups.size ? '거래 가능 0개' : '',
       character.excluded ? `거래 불가 ${character.excluded}개` : '',
       character.unknown ? `확인 불가 ${character.unknown}개` : '',
     ].filter(Boolean).join(' · ') : '조회 실패';
+    if (status) detail.append(document.createTextNode(status));
     row.append(heading, detail);
     return row;
   }));
@@ -140,13 +170,18 @@ function addRow(focus = false) {
   type.replaceChildren(...types.map(value => new Option(value, value)));
   const level = document.createElement('select');
   level.setAttribute('aria-label', '보석 레벨');
+  const preview = document.createElement('span');
+  preview.className = 'manual-preview';
+  const updatePreview = () => preview.replaceChildren(gemIcon(type.value, Number(level.value)));
   function setLevels(selected = 10) {
     const max = type.value === '성휘' ? 2 : 10;
     level.replaceChildren(...Array.from({ length: max }, (_, index) => new Option(`${index + 1}레벨`, index + 1)));
     level.value = Math.min(max, selected);
+    updatePreview();
   }
   setLevels();
   type.addEventListener('change', () => setLevels(Number(level.value)));
+  level.addEventListener('change', updatePreview);
   const count = document.createElement('input');
   Object.assign(count, { type: 'number', min: '1', max: '999999', placeholder: '수량', inputMode: 'numeric' });
   count.setAttribute('aria-label', '보석 수량');
@@ -159,7 +194,7 @@ function addRow(focus = false) {
     if (!rows.children.length) addRow();
     byId('add').focus();
   });
-  row.append(type, level, count, remove);
+  row.append(preview, type, level, count, remove);
   rows.append(row);
   if (focus) type.focus();
 }
@@ -173,7 +208,7 @@ byId('manual-form').addEventListener('submit', event => {
   event.preventDefault();
   if (current === demo) current = null;
   entered = [...rows.children].map(row => {
-    const [type, level, count] = row.children;
+    const [type, level, count] = row.querySelectorAll('select, input');
     return { type: type.value, level: Number(level.value), quantity: Number(count.value) };
   }).filter(gem => gem.quantity > 0);
   byId('manual-controls').hidden = false;
