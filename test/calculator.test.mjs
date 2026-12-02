@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addedRanks, calculate, compareSlots, contributingCharacters, planPurchase, planTargetPurchase, prepareInventory } from '../site/calculator.mjs';
+import { addedRanks, calculate, compareSlots, contributingCharacters, planPurchase, planTargetPurchase, prepareInventory, remainingGems } from '../site/calculator.mjs';
 import { parseProfile } from '../server/profile.mjs';
 
 test('성휘 1레벨로 11자리를 확보한 뒤 남는 광휘 10레벨로 성휘 2레벨 합성', () => {
@@ -15,6 +15,20 @@ test('성휘 1레벨로 11자리를 확보한 뒤 남는 광휘 10레벨로 성�
 
 test('11자리를 먼저 확보한 뒤 높은 슬롯부터 최대화', () => {
   assert.deepEqual(calculate([{ type: '작열', level: 10, quantity: 17 }], true, true).slots, [12, ...Array(10).fill(10)]);
+});
+
+test('고점 우선의 최저 등급은 합성으로 충족 가능한 슬롯만 채움', () => {
+  const gems = [{ type: '광휘', level: 8, quantity: 13 }, { type: '광휘', level: 9 }];
+  assert.deepEqual(calculate(gems, true, true, 8), calculate(gems, true, true));
+  const minimumNine = calculate(gems, true, true, 9);
+  assert.deepEqual(minimumNine.slots, [...Array(5).fill(9), ...Array(6).fill(0)]);
+  assert.deepEqual(remainingGems(gems, minimumNine.slots), [{ rank: 8, count: 1 }]);
+  assert.deepEqual(calculate(gems, true, true, 11).slots, Array(11).fill(0));
+  assert.deepEqual(calculate(gems, true, false, 9), calculate(gems));
+  const ample = [{ type: '광휘', level: 8, quantity: 40 }];
+  assert.deepEqual(calculate(ample, true, true, 9).slots, [10, ...Array(10).fill(9)]);
+  const tierTwo = [{ type: '작열', level: 10, quantity: 13 }];
+  assert.deepEqual(calculate(tierTwo, true, true, 12).slots, [12, 12, ...Array(9).fill(0)]);
 });
 
 test('11자리를 채울 수 없으면 합성으로 채운 슬롯 수를 줄이지 않음', () => {

@@ -380,7 +380,7 @@ button[type="submit"]:hover {
 .target-field {
   margin: 6px 0;
 }
-.target-field select {
+.target-field select, #peak-minimum {
   min-height: 40px;
   max-width: 100%;
   padding: 6px 8px;
@@ -432,6 +432,11 @@ button[type="submit"]:hover {
   color: var(--muted);
   font-size: 1.12rem;
   font-weight: 500;
+}
+.calculation-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
 }
 .calculation-option {
   display: flex;

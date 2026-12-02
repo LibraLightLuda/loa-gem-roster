@@ -7,7 +7,7 @@
   <meta name="description" content="로스트아크 원정대의 공개 장착 보석을 모아 2부 전환 후 채울 수 있는 최고 11슬롯을 계산합니다.">
   <title>원정대 보석실 · 로스트아크 2부 보석 계산기</title>
   <link rel="icon" href="./assets/loa/radiant-10.png" type="image/png">
-  <link rel="stylesheet" href="./style.css?v=1.10.1">
+  <link rel="stylesheet" href="./style.css?v=1.11.0">
 </head>
 <body>
   <header class="top"><div class="shell bar">
@@ -86,7 +86,12 @@
         </section>
       </section>
       <div class="result-head"><div><p id="scope" class="eyebrow">11슬롯 결과</p><h2 id="result-title">검색하면 여기에 표시돼요</h2></div><p id="coverage" class="count">0 <span>/ 11</span></p></div>
-      <label class="calculation-option"><input id="peak-mode" type="checkbox" autocomplete="off"> 고점 우선</label>
+      <div class="calculation-controls">
+        <label class="calculation-option"><input id="peak-mode" type="checkbox" autocomplete="off"> 고점 우선</label>
+        <label id="peak-minimum-control" class="calculation-option" hidden>
+          최저 장착 등급 <select id="peak-minimum" autocomplete="off"><option value="">자동</option></select>
+        </label>
+      </div>
       <ol id="slots" class="slots" aria-label="추천 보석 11슬롯"></ol>
       <p id="plan" class="plan" aria-live="polite" hidden></p>
       <section id="combine-impact" class="combine-impact" aria-labelledby="impact-title" hidden>
@@ -151,7 +156,7 @@
       <span>오늘 <b data-today></b></span><span>누적 <b data-total></b></span>
     </span>
   </footer>
-  <script src="./app.mjs?v=1.10.1" type="module"></script>
+  <script src="./app.mjs?v=1.11.0" type="module"></script>
   <script src="./visitor-counter.mjs?v=1.8.1" type="module"></script>
 </body>
 </html>

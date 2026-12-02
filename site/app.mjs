@@ -1,4 +1,4 @@
-import { addedRanks, calculate, compareSlots, contributingCharacters, planPurchase, planTargetPurchase, prepareInventory, rankLabel, remainingGems, SLOT_COUNT, transferRank, valueLoadout } from './calculator.mjs?v=1.10.0';
+import { addedRanks, calculate, compareSlots, contributingCharacters, MAX_RANK, planPurchase, planTargetPurchase, prepareInventory, rankLabel, remainingGems, SLOT_COUNT, transferRank, valueLoadout } from './calculator.mjs?v=1.11.0';
 
 const byId = id => document.getElementById(id);
 const nameInput = byId('name');
@@ -11,6 +11,7 @@ const recentKey = 'loa-gem-roster:recent-searches';
 const validNickname = /^[\p{L}\p{N}]{1,20}$/u;
 const results = byId('results');
 const peakMode = byId('peak-mode');
+const peakMinimum = byId('peak-minimum');
 const manual = byId('manual');
 const rows = byId('rows');
 const combine = byId('combine');
@@ -348,14 +349,17 @@ function render() {
   const otherGems = additionalRosters.map(roster => roster.characters.flatMap(character => character.gems));
   const selectedLevel = primaryCharacters.find(character => character.name === current.name)?.itemLevel;
   const peak = peakMode.checked;
+  const minimum = Number(peakMinimum.value) || 1;
+  const restricted = peak && peakMinimum.value !== '';
+  byId('peak-minimum-control').hidden = !peak;
   const baseGems = [...primaryGems, ...entered];
   const gems = [...baseGems, ...otherGems.flat()];
-  const { floor, slots, excluded } = calculate(gems, true, peak);
+  const { floor, slots, excluded } = calculate(gems, true, peak, minimum);
   const { counts, legacyUsed } = prepareInventory(gems);
   const remaining = remainingGems(gems, slots);
   let baseline;
   if (otherGems.length) {
-    const baseSlots = calculate(baseGems, true, peak).slots;
+    const baseSlots = calculate(baseGems, true, peak, minimum).slots;
     baseline = { slots: baseSlots, counts: prepareInventory(baseGems).counts, remaining: remainingGems(baseGems, baseSlots) };
   }
   const changes = baseline ? compareSlots(baseline.slots, slots) : [];
@@ -374,7 +378,9 @@ function render() {
   if (filled && peak) title = `최고 ${rankLabel(slots[0])}`;
   else if (floor) title = `11슬롯 모두 ${rankLabel(floor)} 이상`;
   else if (filled) title = `${filled}슬롯을 채울 수 있어요`;
-  else if (current || entered.length) title = '집계된 보석으로 채울 수 있는 슬롯이 없어요';
+  else if (current || entered.length) title = restricted
+    ? `${rankLabel(minimum)} 이상으로 채울 수 있는 슬롯이 없어요`
+    : '집계된 보석으로 채울 수 있는 슬롯이 없어요';
   byId('result-title').textContent = title;
   byId('coverage').firstChild.textContent = `${filled} `;
   byId('slots').replaceChildren(...slots.map((rank, index) => {
@@ -398,6 +404,7 @@ function render() {
   if (unknown) notes.push(`보석 ${unknown}개의 거래 가능 여부 또는 종류를 확인하지 못했습니다.`);
   if (excluded) notes.push(`3레벨까지 합성할 수 없는 1~2레벨 멸화·홍염 ${excluded}개를 제외했습니다.`);
   if (gems.some(gem => gem.adjustment === 'bound8')) notes.push('교환 대상 귀속 광휘 8레벨은 거래 가능 광휘 7레벨로 가정했습니다.');
+  if (restricted) notes.push(`최저 장착 등급 ${rankLabel(minimum)} · 충족 ${filled}/${SLOT_COUNT}슬롯. 낮은 등급 보석은 합성 재료로 사용합니다.`);
   if (peak && floor) notes.push(`11슬롯을 채운 구성에서 가장 낮은 보석은 ${rankLabel(floor)}입니다.`);
   else if (peak && filled) notes.push(`보유 보석으로 채울 수 있는 ${filled}슬롯을 확보한 구성입니다.`);
   if (current !== demo) notes.push('각 닉네임의 서버에 있는 원정대 공개 장착 보석을 집계합니다. 미장착 보석은 직접 입력해 합산할 수 있어요.');
@@ -410,7 +417,7 @@ function render() {
   otherGems.forEach((group, index) => {
     inventory = [...inventory, ...group];
     const next = index === otherGems.length - 1 ? { slots, counts }
-      : { slots: calculate(inventory, true, peak).slots, counts: prepareInventory(inventory).counts };
+      : { slots: calculate(inventory, true, peak, minimum).slots, counts: prepareInventory(inventory).counts };
     contributions.push({ ranks: addedRanks(previous.counts, next.counts), changes: compareSlots(previous.slots, next.slots) });
     previous = next;
   });
@@ -638,6 +645,8 @@ byId('reset').addEventListener('click', () => {
   render();
 });
 peakMode.addEventListener('change', render);
+for (let rank = 1; rank <= MAX_RANK; rank++) peakMinimum.add(new Option(rankLabel(rank), rank));
+peakMinimum.addEventListener('change', render);
 byId('target-rank').addEventListener('change', renderTargetPurchase);
 renderRecent();
 addRow();

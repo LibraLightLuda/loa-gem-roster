@@ -1,5 +1,5 @@
 export const SLOT_COUNT = 11;
-const MAX_RANK = 12;
+export const MAX_RANK = 12;
 const rating = rank => rank > 10 ? `성휘 ${rank - 10}레벨` : `광휘 ${rank}레벨`;
 export const rankLabel = rank => rank ? rating(rank) : '빈 슬롯';
 
@@ -71,14 +71,17 @@ function fits(counts, target) {
   return carry >= 0;
 }
 
-export function calculate(gems, fuseLegacy = true, peak = false) {
+export function calculate(gems, fuseLegacy = true, peak = false, minimumRank = 1) {
   const { counts, excluded } = prepareInventory(gems, fuseLegacy);
+  const minimum = peak ? minimumRank : 1;
+  if (!Number.isInteger(minimum) || minimum < 1 || minimum > MAX_RANK) throw new RangeError('Invalid minimum rank');
 
-  const filled = Math.min(SLOT_COUNT, counts.reduce((total, count) => total + count, 0));
-  const slots = Array(SLOT_COUNT).fill(0).fill(1, 0, filled);
+  let filled = Math.min(SLOT_COUNT, counts.reduce((total, count) => total + count, 0));
+  while (minimum > 1 && filled > 0 && !fits(counts, Array(filled).fill(minimum))) filled--;
+  const slots = Array(SLOT_COUNT).fill(0).fill(minimum, 0, filled);
   if (peak) {
     for (let index = 0; index < filled; index++) {
-      for (let rank = index === 0 ? MAX_RANK : slots[index - 1]; rank >= 1; rank--) {
+      for (let rank = index === 0 ? MAX_RANK : slots[index - 1]; rank >= minimum; rank--) {
         slots[index] = rank;
         if (fits(counts, slots)) break;
       }
