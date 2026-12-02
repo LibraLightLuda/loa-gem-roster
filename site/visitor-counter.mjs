@@ -1,7 +1,7 @@
+import { apiBase } from './api.mjs?v=1.12.0';
+
 const counter = document.getElementById('visitor-count');
 const key = 'loa-gem-roster:visit-browser';
-const local = ['127.0.0.1', 'localhost'].includes(location.hostname);
-const base = local ? '' : 'https://loa-gem-roster-kr.chrcra89.chatgpt.site';
 
 function browserToken() {
   const saved = localStorage.getItem(key);
@@ -18,7 +18,7 @@ async function loadCounts() {
     token = navigator.locks ? await navigator.locks.request(key, browserToken) : browserToken();
   } catch { /* Visitors with browser storage blocked can still see the public counts. */ }
 
-  const response = await fetch(`${base}/api/visits?v=2`, {
+  const response = await fetch(`${apiBase}/api/visits?v=2`, {
     method: token ? 'POST' : 'GET',
     body: token,
     credentials: 'omit',

@@ -5,12 +5,12 @@ import { gemPrices } from './gem-prices.mjs';
 const pagesOrigin = 'https://libralightluda.github.io';
 
 export default {
-  async fetch(request, env, context) {
+  async fetch(request, env, context, allowedOrigin = pagesOrigin) {
     const url = new URL(request.url);
-    const headers = { 'Access-Control-Allow-Origin': pagesOrigin, 'X-Content-Type-Options': 'nosniff' };
+    const headers = { 'Access-Control-Allow-Origin': allowedOrigin, 'X-Content-Type-Options': 'nosniff' };
     const error = (message, status) => Response.json({ error: message }, { status, headers });
     if (url.pathname === '/') return Response.redirect(`${pagesOrigin}/loa-gem-roster/`, 302);
-    if (url.pathname === '/api/visits') return visits(request, env?.DB, pagesOrigin, headers);
+    if (url.pathname === '/api/visits') return visits(request, env?.DB, allowedOrigin, headers);
     if (url.pathname === '/api/gem-prices') {
       if (request.method !== 'GET') return error('GET으로 조회해 주세요.', 405);
       try {

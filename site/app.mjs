@@ -1,4 +1,5 @@
 import { addedRanks, calculate, compareSlots, contributingCharacters, MAX_RANK, planPurchase, planTargetPurchase, prepareInventory, rankLabel, remainingGems, SLOT_COUNT, transferRank, valueLoadout } from './calculator.mjs?v=1.11.0';
+import { apiBase } from './api.mjs?v=1.12.0';
 
 const byId = id => document.getElementById(id);
 const nameInput = byId('name');
@@ -19,8 +20,7 @@ const combineForm = byId('combine-form');
 const combineName = byId('combine-name');
 const combineButton = combineForm.querySelector('button');
 const types = ['광휘', '겁화', '작열', '멸화', '홍염', '성휘'];
-const endpoint = ['127.0.0.1', 'localhost'].includes(location.hostname)
-  ? '/api/roster' : 'https://loa-gem-roster-kr.chrcra89.chatgpt.site/api/roster';
+const endpoint = `${apiBase}/api/roster`;
 const iconType = { 광휘: 'radiant', 겁화: 'damage', 작열: 'cooldown', 멸화: 'legacy-damage', 홍염: 'legacy-cooldown' };
 const demo = {
   name: '예시 원정대', server: '예시 데이터', rosterKnown: true, unavailable: [],

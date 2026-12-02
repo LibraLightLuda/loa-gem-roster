@@ -2,7 +2,7 @@
 
 로스트아크 캐릭터의 닉네임으로 같은 서버 원정대에 공개된 장착 보석을 찾아, 2부 변환 후 채울 수 있는 11슬롯을 계산합니다.
 
-- [웹사이트](https://libralightluda.github.io/loa-gem-roster/)
+- [웹사이트](https://roster-gem-planner.pages.dev/)
 - [릴리스](https://github.com/LibraLightLuda/loa-gem-roster/releases)
 - [로스트아크 2부 공식 공지](https://lostark.game.onstove.com/News/Notice/Views/13608)
 
@@ -21,4 +21,14 @@
 
 Node.js 22 이상에서 `npm test`로 검증하고 `npm start`로 로컬 사이트를 실행합니다. 기본 주소는 `http://127.0.0.1:4188`입니다.
 
-GitHub Actions가 `site/`를 GitHub Pages에 배포합니다. Pages는 정적 호스팅이므로 실시간 공개 프로필 요청은 [Sites 조회 함수](https://loa-gem-roster-kr.chrcra89.chatgpt.site/api/roster)가 처리합니다. 함수는 `server/worker.mjs`에 있으며 `server/profile.mjs`와 함께 ES 모듈로 배포됩니다. 로스트아크 OpenAPI 키 없이 공개 전투정보실을 조회합니다. 같은 닉네임의 완료된 조회는 최대 120초 동안 재사용합니다. 사이트는 로스트아크의 공식 서비스와 별개인 팬 도구입니다.
+## Cloudflare Pages 배포
+
+Cloudflare Pages에 `site/`를 올리면 `functions/api/`가 같은 주소의 API 요청을 처리합니다. 원정대 조회, 보석 시세와 방문자 집계에 기존 서버 코드를 사용하며, 시세 캐시와 방문자 기록은 새 사이트의 D1에 저장합니다. 로스트아크 OpenAPI 키 없이 공개 전투정보실을 조회합니다.
+
+```powershell
+npm test
+npx wrangler d1 migrations apply roster-gem-planner-data --remote
+npx wrangler pages deploy site --project-name roster-gem-planner --branch main
+```
+
+이전 [GitHub Pages 주소](https://libralightluda.github.io/loa-gem-roster/)에서는 기존 Sites 조회 함수를 사용합니다.
