@@ -1,4 +1,4 @@
-name: GitHub Pages
+name: Publish websites
 on:
   push:
     branches: [main]
@@ -15,12 +15,25 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       artifact_name: ${{ format('github-pages-{0}-{1}', github.run_id, github.run_attempt) }}
+      cloudflare_ready: ${{ steps.cloudflare.outputs.ready }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm test
+      - name: Check Cloudflare deployment credentials
+        id: cloudflare
+        if: github.ref == 'refs/heads/main'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::Cloudflare deploy skipped until the account variable and API token secret are configured."
+            exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
@@ -37,3 +50,24 @@ jobs:
         id: publish
         with:
           artifact_name: ${{ needs.build.outputs.artifact_name }}
+  deploy-cloudflare:
+    needs: build
+    if: ${{ needs.build.outputs.cloudflare_ready == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    environment:
+      name: cloudflare-pages
+      url: https://roster-gem-planner.pages.dev/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Publish to Cloudflare Pages
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: "false"
+        run: npx --yes wrangler@4.170.0 pages deploy site --project-name roster-gem-planner --branch main

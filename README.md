@@ -25,6 +25,10 @@ Node.js 22 이상에서 `npm test`로 검증하고 `npm start`로 로컬 사이�
 
 Cloudflare Pages에 `site/`를 올리면 `functions/api/`가 같은 주소의 API 요청을 처리합니다. 원정대 조회, 보석 시세와 방문자 집계에 기존 서버 코드를 사용하며, 시세 캐시와 방문자 기록은 새 사이트의 D1에 저장합니다. 로스트아크 OpenAPI 키 없이 공개 전투정보실을 조회합니다.
 
+GitHub Actions는 `main`에 변경이 들어오고 테스트를 통과하면 Cloudflare Pages에도 배포합니다. 저장소의 Actions 변수 `CLOUDFLARE_ACCOUNT_ID`와, 해당 Cloudflare 계정의 **Cloudflare Pages: Edit** 토큰을 담은 Actions 시크릿 `CLOUDFLARE_API_TOKEN`이 필요합니다. 스키마 변경이 있을 때는 배포 전에 D1 마이그레이션을 적용합니다.
+
+PowerShell에서 직접 배포할 때는 프로젝트 폴더에서 다음 명령을 실행합니다.
+
 ```powershell
 npm test
 npx wrangler d1 migrations apply roster-gem-planner-data --remote
