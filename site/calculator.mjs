@@ -101,7 +101,26 @@ export function calculate(gems, fuseLegacy = true, peak = false, minimumRank = 1
 }
 
 const rankScores = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 115];
-const gemScore = slots => slots.reduce((total, rank) => total + rankScores[rank], 0);
+export const gemScore = slots => slots.reduce((total, rank) => total + rankScores[rank], 0);
+
+export function planRosterTransfer(baseGems, rosterGems, slots) {
+  const sources = rosterGems.map(gems => gems.map(gem => ({ ...gem, quantity: gem.quantity ?? 1 })));
+  const stock = sources.flat();
+  // Prefer using what is already owned, then larger gems and earlier added rosters.
+  const priority = gem => transferRank(gem) || gem.level - 3;
+  const candidates = stock.slice().reverse().sort((a, b) => priority(a) - priority(b));
+  for (const gem of candidates) {
+    let low = 0;
+    let high = gem.quantity;
+    while (low < high) {
+      gem.quantity = Math.floor((low + high) / 2);
+      if (fits(prepareInventory([...baseGems, ...stock]).counts, slots)) high = gem.quantity;
+      else low = gem.quantity + 1;
+    }
+    gem.quantity = low;
+  }
+  return sources.map(gems => gems.filter(gem => gem.quantity > 0));
+}
 
 export function compareSlots(before, after) {
   const unmatched = before.slice();
@@ -166,11 +185,11 @@ export function planTargetPurchase(gems, rank) {
   return plans;
 }
 
-export function planPurchase(gems) {
-  const { slots, floor } = calculate(gems);
+export function planPurchase(gems, peak = false, minimumRank = 1) {
+  const { slots, floor } = calculate(gems, true, peak, minimumRank);
   const score = gemScore(slots);
   const plans = [];
-  const nextRank = floor + 1;
+  const nextRank = floor ? floor + 1 : peak ? minimumRank : 1;
   if (floor === MAX_RANK) return { slots, score, floor, nextRank, plans };
 
   const counts = prepareInventory(gems).counts;
@@ -179,7 +198,7 @@ export function planPurchase(gems) {
   target[target.indexOf(floor)] = nextRank;
   const directLevel = Math.min(10, nextRank);
   const preferredLevel = Math.min(10, slots.findLast(Boolean) ?? 10);
-  const levels = floor ? [directLevel - 1, directLevel] : [...new Set([1, preferredLevel])];
+  const levels = nextRank > 1 ? [directLevel - 1, directLevel] : [...new Set([1, preferredLevel])];
   for (const level of levels) {
     let quantity = 1;
     const stock = counts.slice();
@@ -188,7 +207,7 @@ export function planPurchase(gems) {
       stock[level]++;
       quantity++;
     }
-    const projected = calculate([...gems, { type: '광휘', level, quantity }]).slots;
+    const projected = calculate([...gems, { type: '광휘', level, quantity }], true, peak, minimumRank).slots;
     const projectedScore = gemScore(projected);
     plans.push({ level, quantity, slots: projected, score: projectedScore, gain: projectedScore - score });
   }

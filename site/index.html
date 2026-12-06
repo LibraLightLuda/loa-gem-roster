@@ -7,7 +7,7 @@
   <meta name="description" content="로스트아크 원정대의 공개 장착 보석을 모아 2부 전환 후 채울 수 있는 최고 11슬롯을 계산합니다.">
   <title>원정대 보석실 · 로스트아크 2부 보석 계산기</title>
   <link rel="icon" href="./assets/loa/radiant-10.png" type="image/png">
-  <link rel="stylesheet" href="./style.css?v=1.11.0">
+  <link rel="stylesheet" href="./style.css?v=1.13.0">
 </head>
 <body>
   <header class="top"><div class="shell bar">
@@ -52,8 +52,10 @@
         </section>
         <details class="score-rules"><summary>점수 기준</summary>
           <p class="score-detail">광휘는 1레벨 10점부터 10레벨 100점까지 레벨당 10점씩 오릅니다. 1성휘는 110점, 2성휘는 115점입니다. 11슬롯이 모두 10레벨이면 1,100점입니다.</p>
-          <p class="score-detail">빈 슬롯은 0점입니다. 처음 검색한 원정대의 공개 장착 보석을 이관 후 11슬롯에 균등 배분해 점수를 합산합니다.</p>
+          <p class="score-detail">빈 슬롯은 0점입니다. 아래 11슬롯의 보석을 합산해 점수를 계산합니다.</p>
         </details>
+        <details class="score-rules">
+          <summary>추천 구매와 목표 보석 계산</summary>
         <div class="purchase-plan">
           <h3>추천 구매 보석</h3>
           <p id="purchase-goal" class="score-detail"></p>
@@ -84,6 +86,7 @@
           </details>
           <p id="target-pricing" class="score-detail" hidden></p>
         </section>
+        </details>
       </section>
       <div class="result-head"><div><p id="scope" class="eyebrow">11슬롯 결과</p><h2 id="result-title">검색하면 여기에 표시돼요</h2></div><p id="coverage" class="count">0 <span>/ 11</span></p></div>
       <div class="calculation-controls">
@@ -92,40 +95,56 @@
           최저 장착 등급 <select id="peak-minimum" autocomplete="off"><option value="">자동</option></select>
         </label>
       </div>
-      <ol id="slots" class="slots" aria-label="추천 보석 11슬롯"></ol>
-      <p id="plan" class="plan" aria-live="polite" hidden></p>
-      <section id="combine-impact" class="combine-impact" aria-labelledby="impact-title" hidden>
-        <h3 id="impact-title">추가 원정대 보석 반영</h3>
-        <p id="impact-rosters" class="summary"></p>
-        <div class="impact-row"><b>이관 후 추가된 보석</b><p id="impact-gems"></p></div>
-        <div class="impact-row"><b>11슬롯 장착 변화</b>
-          <p id="impact-summary" aria-live="polite"></p>
-          <ul id="impact-changes"></ul>
-        </div>
-        <div class="impact-row"><b>장착 후 잔여 보석</b><p id="impact-spares"></p></div>
-        <details id="impact-by-roster" class="impact-row" hidden>
-          <summary>원정대별 반영 내역</summary>
-          <p class="summary">원정대를 추가한 순서대로 이관 보석과 슬롯 변화를 비교합니다.</p>
-          <ul id="impact-roster-list"></ul>
-        </details>
-        <p id="impact-basis" class="summary"></p>
-      </section>
-      <section id="leftover-gems" class="leftover-gems" aria-labelledby="leftover-title" hidden>
-        <h3 id="leftover-title">장착 후 남는 보석 <span id="leftover-count"></span></h3>
-        <p class="summary" id="leftover-empty" hidden>남는 보석이 없어요.</p>
-        <ul id="leftover-list"></ul>
-      </section>
       <details id="combine" class="combine" hidden>
         <summary>＋ 다른 원정대 합산 <span id="combine-count" hidden></span></summary>
-        <p>다른 원정대의 공개 장착 보석을 더해 11슬롯을 다시 계산해요. 서버가 다른 경우에도 합산을 가정해 계산합니다.</p>
+        <p>다른 원정대의 공개 장착 보석을 더해 점수와 장착 결과를 비교해요. 서버가 다르면 옮길 수 있다고 가정한 결과입니다.</p>
         <form id="combine-form" class="search">
           <label class="sr" for="combine-name">추가 원정대 캐릭터 닉네임</label>
           <input id="combine-name" name="name" type="search" inputmode="search" maxlength="20" autocomplete="off" placeholder="추가 캐릭터 닉네임" required>
           <button type="submit">합산하기</button>
         </form>
         <p id="combine-status" role="status" hidden></p>
+        <a id="combine-link" href="#combine-impact" hidden>합산 비교와 옮길 보석 보기 ↓</a>
         <ul id="combined-rosters" hidden></ul>
       </details>
+      <ol id="slots" class="slots" aria-label="추천 보석 11슬롯"></ol>
+      <p id="plan" class="plan" aria-live="polite" hidden></p>
+      <section id="combine-impact" class="combine-impact" aria-labelledby="impact-title" hidden>
+        <h3 id="impact-title">원정대 합산 비교</h3>
+        <p id="impact-basis" class="summary"></p>
+        <table class="impact-metrics">
+          <thead><tr><th scope="col">능력치</th><th scope="col">합산 전</th><th scope="col">합산 후</th><th scope="col">변화</th></tr></thead>
+          <tbody>
+            <tr id="impact-score"><th scope="row">보석 점수</th><td data-value></td><td data-value></td><td data-value></td></tr>
+            <tr id="impact-coverage"><th scope="row">장착 슬롯</th><td data-value></td><td data-value></td><td data-value></td></tr>
+          </tbody>
+        </table>
+        <div id="impact-gold" class="impact-gold" hidden>
+          <h4><img src="./assets/loa/gold.png" alt="" width="16" height="16"> 골드 가치</h4>
+          <span><small>합산 전</small><span data-value></span></span>
+          <span><small>합산 후</small><strong data-value></strong></span>
+          <span><small>변화</small><strong data-value></strong></span>
+        </div>
+        <div class="impact-row">
+          <p id="impact-summary" aria-live="polite"></p>
+          <ul id="impact-changes"></ul>
+        </div>
+        <div class="impact-row transfer-plan">
+          <h4>11슬롯을 재현하려면 옮길 보석 <span id="transfer-total"></span></h4>
+          <ul id="impact-roster-list" class="transfer-rosters"></ul>
+          <p class="summary">합산 점수와 장착 구성을 재현하는 수량입니다. 골드 가치와 구매 계획은 추가 원정대의 전체 집계 보석을 기준으로 표시합니다.</p>
+        </div>
+        <details class="impact-row">
+          <summary>전체 이관 보석과 잔여 비교</summary>
+          <p><b>이관 후 늘어난 보석</b> <span id="impact-gems"></span></p>
+          <p><b>합산 전 → 합산 후 잔여</b> <span id="impact-spares"></span></p>
+        </details>
+      </section>
+      <section id="leftover-gems" class="leftover-gems" aria-labelledby="leftover-title" hidden>
+        <h3 id="leftover-title">장착 후 남는 보석 <span id="leftover-count"></span></h3>
+        <p class="summary" id="leftover-empty" hidden>남는 보석이 없어요.</p>
+        <ul id="leftover-list"></ul>
+      </section>
       <p id="summary" class="summary">같은 서버의 공개 장착 보석만 자동 집계합니다. 미장착 보석이 있다면 직접 입력해 합산할 수 있어요.</p>
       <details id="breakdown" hidden><summary>처음 검색한 원정대 집계 내역 <span id="totals"></span></summary><div id="roster-list" class="roster-list"></div></details>
     </section>
@@ -156,7 +175,7 @@
       <span>오늘 <b data-today></b></span><span>누적 <b data-total></b></span>
     </span>
   </footer>
-  <script src="./app.mjs?v=1.12.0" type="module"></script>
+  <script src="./app.mjs?v=1.13.0" type="module"></script>
   <script src="./visitor-counter.mjs?v=1.12.0" type="module"></script>
 </body>
 </html>

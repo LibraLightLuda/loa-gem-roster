@@ -639,14 +639,101 @@ button[type="submit"]:hover {
   flex: none;
 }
 .combine-impact {
-  margin-top: 12px;
-  padding: 10px 12px;
+  margin-top: 14px;
+  padding: 12px 14px;
   border-left: 3px solid #75d9aa;
   border-radius: 6px;
-  background: #1d2926;
+  background: #17241f;
+  scroll-margin-top: 12px;
+  font-variant-numeric: tabular-nums;
 }
-.combine-impact h3 {
+.combine-impact h3 { font-size: 1.14rem; }
+#combine-link { color: #a7f2c6; }
+.impact-metrics {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin-top: 8px;
+  font-size: clamp(0.76rem, 3.1vw, 1rem);
+}
+.impact-metrics th,
+.impact-metrics td {
+  padding: 6px 4px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.impact-metrics th:first-child { text-align: left; }
+.impact-metrics thead { color: #c5d7cd; }
+.impact-metrics tbody tr { border-top: 1px solid #3d5549; }
+.impact-metrics td:nth-child(2) { color: #c5d7cd; }
+.impact-metrics td:nth-child(n+3) { font-weight: 750; }
+.impact-gold {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  padding-block: 6px;
+  border-top: 1px solid #3d5549;
+  font-size: clamp(0.76rem, 3.1vw, 1rem);
+}
+.impact-gold h4 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding-inline: 4px;
+}
+.impact-gold > span {
+  padding-inline: 4px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.impact-gold small { display: none; }
+.impact-gold > span:nth-child(3) { color: #ffd479; }
+[data-direction="1"] { color: #a7f2c6; }
+[data-direction="0"] { color: #c5d7cd; }
+[data-direction="-1"] { color: #ffd0b6; }
+.transfer-plan h4 {
+  margin: 0;
+  color: #e3f8eb;
   font-size: 1rem;
+}
+#transfer-total {
+  color: #a7f2c6;
+  white-space: nowrap;
+}
+.transfer-rosters,
+.transfer-gems,
+#impact-changes {
+  list-style: none;
+  padding: 0;
+  margin: 5px 0;
+}
+.transfer-rosters > li {
+  padding: 6px 0;
+  border-bottom: 1px solid #3d5549;
+}
+.transfer-gems,
+#impact-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+}
+.transfer-gems li,
+#impact-changes li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+}
+.combine-impact .gem-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.transfer-gems small {
+  display: block;
+  color: #c5d7cd;
 }
 .impact-row {
   margin-top: 7px;
@@ -655,37 +742,28 @@ button[type="submit"]:hover {
   font-size: 0.9rem;
   overflow-wrap: anywhere;
 }
-.impact-row > b {
-  color: #d6f4e3;
-}
-#impact-roster-list {
-  margin: 5px 0;
-  padding-inline-start: 18px;
-}
-#impact-roster-list li + li {
-  margin-top: 5px;
-}
-#impact-basis {
-  margin-top: 8px;
-}
 #impact-summary {
   color: #a7f2c6;
   font-weight: 750;
 }
-#impact-changes {
-  margin: 6px 0;
-  padding-inline-start: 18px;
-  font-size: 0.9rem;
-}
 .slot.contributed {
   border-color: #75d9aa;
+  background-color: #193028;
 }
 .slot.lowered {
   border-color: #efa77f;
 }
+.slot-change {
+  color: #a7f2c6;
+  font-size: 0.71rem;
+  line-height: 1;
+  padding-bottom: 3px;
+}
+.slot.lowered .slot-change,
 #impact-changes .lowered {
   color: #ffd0b6;
 }
+.slot:has(.slot-change) { padding-top: 3px; }
 .message {
   margin-top: 18px;
   padding: 10px 15px;
@@ -897,6 +975,10 @@ summary {
   }
 }
 @media (max-width: 540px) {
+  .impact-gold { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .impact-gold h4 { grid-column: 1 / -1; }
+  .impact-gold > span { text-align: left; }
+  .impact-gold small { display: block; color: #c5d7cd; }
   .shell {
     width: calc(100% - 28px);
   }

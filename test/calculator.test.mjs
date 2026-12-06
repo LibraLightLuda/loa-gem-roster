@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addedRanks, calculate, compareSlots, contributingCharacters, planPurchase, planTargetPurchase, prepareInventory, remainingGems } from '../site/calculator.mjs';
+import { addedRanks, calculate, compareSlots, contributingCharacters, gemScore, planPurchase, planRosterTransfer, planTargetPurchase, prepareInventory, remainingGems } from '../site/calculator.mjs';
 import { parseProfile } from '../server/profile.mjs';
 
 test('성휘 1레벨로 11자리를 확보한 뒤 남는 광휘 10레벨로 성휘 2레벨 합성', () => {
@@ -106,6 +106,34 @@ test('원정대 합산은 그대로 남은 등급을 빼고 빈 슬롯과 등급
     { index: 2, from: 0, to: 8 },
   ]);
   assert.deepEqual(compareSlots([10, 9, 0], [10, 9, 0]), []);
+});
+
+test('합산 점수와 구매 계획은 현재 슬롯 조건을 따르고 필요한 보석만 옮겨서 재현한다', () => {
+  const base = [{ type: '겁화', level: 10, quantity: 10 }, { type: '광휘', level: 9 }];
+  const other = [[{ type: '작열', level: 9, quantity: 2 }, { type: '광휘', level: 1, quantity: 20 }]];
+  const merged = [...base, ...other.flat()];
+  const { slots, score, plans } = planPurchase(merged, true, 10);
+  assert.equal(gemScore(calculate(base, true, true, 10).slots), 1000);
+  assert.equal(score, 1100);
+  assert.deepEqual(slots, Array(11).fill(10));
+  assert.deepEqual(plans.map(plan => plan.gain), [10, 10]);
+  const transfer = planRosterTransfer(base, other, slots);
+  assert.deepEqual(transfer, [[other[0][0]]]);
+  assert.deepEqual(calculate([...base, ...transfer.flat()], true, true, 10).slots, slots);
+  assert.deepEqual(planRosterTransfer(base, other, calculate(base).slots), [[]]);
+  assert.equal(planPurchase([], true, 9).nextRank, 9);
+});
+
+test('여러 원정대의 이관 전 합성 재료를 각각 원래 종류와 수량으로 안내한다', () => {
+  const base = [{ type: '광휘', level: 10, quantity: 10 }, { type: '멸화', level: 2 }];
+  const sourceA = { type: '홍염', level: 1, quantity: 3 };
+  const sourceB = { type: '멸화', level: 2, quantity: 1 };
+  const other = [[sourceA], [sourceB]];
+  const { slots } = calculate([...base, ...other.flat()]);
+  assert.equal(slots.at(-1), 1);
+  const transfers = planRosterTransfer(base, other, slots);
+  assert.deepEqual(transfers, [[sourceA], [sourceB]]);
+  assert.deepEqual(calculate([...base, ...transfers.flat()]).slots, slots);
 });
 
 test('멸화·홍염 이관과 저레벨 사전 합성', () => {

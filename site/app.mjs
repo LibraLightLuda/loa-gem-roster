@@ -1,4 +1,4 @@
-import { addedRanks, calculate, compareSlots, contributingCharacters, MAX_RANK, planPurchase, planTargetPurchase, prepareInventory, rankLabel, remainingGems, SLOT_COUNT, transferRank, valueLoadout } from './calculator.mjs?v=1.11.0';
+import { addedRanks, calculate, compareSlots, contributingCharacters, gemScore, MAX_RANK, planPurchase, planRosterTransfer, planTargetPurchase, prepareInventory, rankLabel, remainingGems, SLOT_COUNT, transferRank, valueLoadout } from './calculator.mjs?v=1.13.0';
 import { apiBase } from './api.mjs?v=1.12.0';
 
 const byId = id => document.getElementById(id);
@@ -117,48 +117,97 @@ function summarizeChanges(changes) {
 }
 
 const summarizeRanks = ranks => ranks.map(({ rank, count }) => `${rankLabel(rank)} ×${count.toLocaleString('ko-KR')}`).join(' · ');
-const summarizeAdded = ranks => ranks.length
-  ? `${ranks.reduce((sum, { count }) => sum + count, 0).toLocaleString('ko-KR')}개 · ${summarizeRanks(ranks)}`
-  : '이관 후 늘어난 보석 없음';
+const formatNumber = amount => amount.toLocaleString('ko-KR');
+const formatDelta = (amount, unit) => `${amount > 0 ? '+' : amount < 0 ? '−' : ''}${formatNumber(Math.abs(amount))}${unit}`;
 
-function renderContribution(before, after, changes, contributions) {
+function renderMetric(id, before, after, difference, unit) {
+  const row = byId(id);
+  const [from, to, delta] = row.querySelectorAll('[data-value]');
+  from.textContent = before;
+  to.textContent = after;
+  delta.textContent = formatDelta(difference, unit);
+  delta.dataset.direction = Math.sign(difference);
+  row.hidden = false;
+}
+
+function renderContribution(before, after, changes, transfers, rosterImpacts) {
   const section = byId('combine-impact');
   section.hidden = !before;
   if (!before) return;
   const fromCount = before.slots.filter(Boolean).length;
   const toCount = after.slots.filter(Boolean).length;
-  byId('impact-rosters').textContent = `추가한 원정대 · ${additionalRosters.map(roster => roster.name).join(', ')}`;
-  byId('impact-gems').textContent = summarizeAdded(addedRanks(before.counts, after.counts));
-  byId('impact-summary').textContent = `${fromCount} → ${toCount}슬롯 장착 · ${summarizeChanges(changes)}`;
+  byId('impact-basis').textContent = `합산 전 ${current.name} 원정대${entered.length ? ' + 직접 입력' : ''} · 두 결과에 같은 장착 조건 적용`;
+  renderMetric('impact-score', `${formatNumber(before.score)}점`, `${formatNumber(after.score)}점`, after.score - before.score, '점');
+  renderMetric('impact-coverage', `${fromCount}/${SLOT_COUNT}`, `${toCount}/${SLOT_COUNT}`, toCount - fromCount, '칸');
+  byId('impact-summary').textContent = summarizeChanges(changes);
+  byId('impact-gems').textContent = summarizeRanks(addedRanks(before.counts, after.counts)) || '없음';
   const spareBefore = summarizeRanks(before.remaining) || '없음';
   const spareAfter = summarizeRanks(after.remaining) || '없음';
-  byId('impact-spares').textContent = spareBefore === spareAfter ? `변화 없음 · ${spareAfter}`
-    : `합산 전 ${spareBefore} → 합산 후 ${spareAfter}`;
-  byId('impact-basis').textContent = `${current.name} 원정대${entered.length ? '와 직접 입력 보석' : ''}를 기준으로 비교합니다. 같은 등급의 슬롯은 유지한 것으로 봅니다.`;
-  byId('impact-by-roster').hidden = contributions.length < 2;
-  byId('impact-roster-list').replaceChildren(...contributions.map(({ ranks, changes }, index) => {
+  byId('impact-spares').textContent = spareBefore === spareAfter ? `${spareAfter} · 변화 없음` : `${spareBefore} → ${spareAfter}`;
+  const total = quantity(transfers.flat());
+  byId('transfer-total').textContent = `총 ${formatNumber(total)}개`;
+  byId('impact-roster-list').replaceChildren(...transfers.map((gems, index) => {
     const row = document.createElement('li');
     const label = document.createElement('b');
-    label.textContent = additionalRosters[index].name;
-    const stock = document.createElement('p');
-    stock.textContent = summarizeAdded(ranks);
-    const slots = document.createElement('p');
-    slots.textContent = summarizeChanges(changes);
-    row.append(label, stock, slots);
+    const { name, server } = additionalRosters[index];
+    label.textContent = `${name} · ${server}`;
+    row.append(label);
+    if (rosterImpacts.length) {
+      const { score, changes } = rosterImpacts[index];
+      const impact = document.createElement('p');
+      impact.className = 'summary';
+      impact.textContent = `추가 순서 기준 ${formatDelta(score, '점')} · ${summarizeChanges(changes)}`;
+      row.append(impact);
+    }
+    const groups = new Map();
+    for (const gem of gems) {
+      const key = `${gem.type}/${gem.level}/${gem.adjustment ?? ''}`;
+      const group = groups.get(key) ?? { ...gem, quantity: 0 };
+      group.quantity += gem.quantity;
+      groups.set(key, group);
+    }
+    const list = document.createElement('ul');
+    list.className = 'transfer-gems';
+    list.replaceChildren(...[...groups.values()].sort((a, b) => transferRank(b) - transferRank(a)).map(gem => {
+      const item = document.createElement('li');
+      const text = document.createElement('span');
+      const level = gem.adjustment === 'bound8' ? 8 : gem.level;
+      const original = gem.adjustment === 'bound8' ? '귀속 광휘 8레벨' : `${gem.type} ${level}레벨`;
+      const amount = document.createElement('strong');
+      amount.textContent = ` ×${formatNumber(gem.quantity)}`;
+      text.append(original, amount);
+      const conversion = conversionLabel(gem);
+      if (conversion || transferRank(gem) === 0) {
+        const note = document.createElement('small');
+        note.textContent = conversion ? `→ ${conversion.split(' → ')[1]}` : '3레벨까지 합성 후 이관';
+        text.append(note);
+      }
+      item.append(gemIcon(gem.type, level), text);
+      return item;
+    }));
+    if (!gems.length) {
+      const item = document.createElement('li');
+      item.className = 'summary';
+      item.textContent = '11슬롯 재현에 필요한 보석 없음';
+      list.append(item);
+    }
+    row.append(list);
     return row;
   }));
   const groups = new Map();
   for (const { from, to } of changes) {
-    const label = `${rankLabel(from)} → ${rankLabel(to)}`;
-    const group = groups.get(label) ?? { count: 0, lowered: to < from };
+    const key = `${from}:${to}`;
+    const group = groups.get(key) ?? { count: 0, from, to };
     group.count++;
-    groups.set(label, group);
+    groups.set(key, group);
   }
   byId('impact-changes').hidden = !groups.size;
-  byId('impact-changes').replaceChildren(...[...groups].map(([label, { count, lowered }]) => {
+  byId('impact-changes').replaceChildren(...[...groups.values()].map(({ from, to, count }) => {
     const item = document.createElement('li');
-    if (lowered) item.className = 'lowered';
-    item.textContent = `${label} ×${count}`;
+    if (to < from) item.className = 'lowered';
+    const label = document.createElement('span');
+    label.textContent = `${rankLabel(from)} → ${rankLabel(to)} ×${count}`;
+    item.append(rankIcon(to), label);
     return item;
   }));
 }
@@ -167,6 +216,7 @@ function renderCombinedRosters() {
   combine.hidden = !current || current === demo;
   const count = byId('combine-count');
   count.hidden = !additionalRosters.length;
+  byId('combine-link').hidden = count.hidden;
   count.textContent = additionalRosters.length ? `${additionalRosters.length}개 추가됨` : '';
   const list = byId('combined-rosters');
   list.hidden = !additionalRosters.length;
@@ -251,15 +301,22 @@ function renderGold() {
   const total = byId('gold-total');
   const breakdown = byId('gold-breakdown');
   const updated = byId('gold-updated');
+  byId('impact-gold').hidden = true;
   breakdown.hidden = !priceSnapshot || !scoreLoadout;
   if (breakdown.hidden) {
     total.textContent = priceRequest ? '시세 확인 중' : '시세 확인 불가';
     updated.textContent = '';
     return;
   }
-  const { slots, remaining } = scoreLoadout;
+  const { slots, remaining, baseline } = scoreLoadout;
   const { equipped, spare, spareSlots } = valueLoadout(slots, remaining, priceSnapshot.prices);
-  total.textContent = formatGold(equipped + spare);
+  const value = equipped + spare;
+  total.textContent = formatGold(value);
+  if (baseline) {
+    const original = valueLoadout(baseline.slots, baseline.remaining, priceSnapshot.prices);
+    const baseValue = original.equipped + original.spare;
+    renderMetric('impact-gold', formatNumber(baseValue), formatNumber(value), value - baseValue, '');
+  }
   breakdown.textContent = `장착 ${formatGold(equipped)} · 잔여 ${spareSlots.length}개 ${formatGold(spare)}`;
   const time = new Date(priceSnapshot.checkedAt).toLocaleString('ko-KR', {
     timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
@@ -299,30 +356,31 @@ function renderLeftovers(remaining, filled) {
   }));
 }
 
-function renderPrimaryScore(roster) {
-  if (scoredRoster === roster) return;
-  scoredRoster = roster;
+function renderScore(loadout, peak, minimum, incomplete) {
   const panel = byId('primary-score');
-  panel.hidden = !roster;
-  if (!roster) {
+  panel.hidden = current === demo || (!current && !entered.length);
+  if (panel.hidden) {
     scoreLoadout = null;
     return;
   }
 
-  const gems = roster.characters.flatMap(character => character.gems);
-  const { slots, score, floor, nextRank, plans } = planPurchase(gems);
-  scoreLoadout = { slots, gems, remaining: remainingGems(gems, slots) };
-  const target = byId('target-rank');
-  target.selectedIndex = Math.min(target.options.length, nextRank) - 1;
-  byId('target-more').open = false;
+  const { slots, score, gems, baseline } = loadout;
+  const { floor, nextRank, plans } = planPurchase(gems, peak, minimum);
+  if (!scoreLoadout || scoredRoster !== current) {
+    byId('target-rank').value = Math.min(MAX_RANK, nextRank);
+    byId('target-more').open = false;
+  }
+  scoredRoster = current;
+  scoreLoadout = loadout;
   renderGold();
   renderTargetPurchase();
-  const partial = !roster.rosterKnown || roster.unavailable.length || roster.characters.some(character => character.unknown);
-  byId('score-scope').textContent = `${roster.name} 원정대 · 균등 배분${partial ? ' · 확인된 보석 기준' : ''}`;
-  byId('score-number').textContent = score.toLocaleString('ko-KR');
+  byId('score-title').textContent = baseline ? '합산 보석 점수' : current ? '내 원정대 보석 점수' : '보석 점수';
+  const source = current ? `${current.name} 원정대${baseline ? ` 외 ${additionalRosters.length}개` : ''}${entered.length ? ' + 직접 입력' : ''}` : '직접 입력';
+  byId('score-scope').textContent = `${source} · ${peak ? '고점 우선' : '균등 배분'}${incomplete ? ' · 확인된 보석 기준' : ''}`;
+  byId('score-number').textContent = formatNumber(score);
   byId('score-slots').textContent = summarizeSlots(slots) || '계산에 반영할 보석이 없습니다.';
   const goal = floor ? `최저 ${rankLabel(floor)} 슬롯 하나를 ${rankLabel(nextRank)}로 올리는 최소 구매량입니다.`
-    : '다음 빈 슬롯을 채울 수 있는 구매 옵션입니다.';
+    : `빈 슬롯 하나를 ${rankLabel(nextRank)} 이상으로 채울 수 있는 구매 옵션입니다.`;
   byId('purchase-goal').textContent = plans.length ? goal : '11슬롯을 모두 2성휘로 채울 수 있어요.';
   byId('purchase-options').replaceChildren(...plans.map(plan => {
     const option = document.createElement('li');
@@ -331,7 +389,8 @@ function renderPrimaryScore(roster) {
     buy.textContent = `${plan.level}레벨 겁화·작열·광휘 ×${plan.quantity}`;
     const gain = document.createElement('span');
     gain.className = 'purchase-score';
-    gain.textContent = `+${plan.gain}점`;
+    gain.dataset.direction = Math.sign(plan.gain);
+    gain.textContent = formatDelta(plan.gain, '점');
     const projected = document.createElement('p');
     projected.className = 'score-detail';
     projected.textContent = `구매 후 ${plan.score.toLocaleString('ko-KR')}점 · ${summarizeSlots(plan.slots)}`;
@@ -341,7 +400,6 @@ function renderPrimaryScore(roster) {
 }
 
 function render() {
-  renderPrimaryScore(current === demo ? null : current);
   const rosters = current ? [current, ...additionalRosters] : [];
   const characters = rosters.flatMap(roster => roster.characters);
   const primaryCharacters = current?.characters ?? [];
@@ -357,10 +415,11 @@ function render() {
   const { floor, slots, excluded } = calculate(gems, true, peak, minimum);
   const { counts, legacyUsed } = prepareInventory(gems);
   const remaining = remainingGems(gems, slots);
+  const score = gemScore(slots);
   let baseline;
   if (otherGems.length) {
     const baseSlots = calculate(baseGems, true, peak, minimum).slots;
-    baseline = { slots: baseSlots, counts: prepareInventory(baseGems).counts, remaining: remainingGems(baseGems, baseSlots) };
+    baseline = { slots: baseSlots, score: gemScore(baseSlots), counts: prepareInventory(baseGems).counts, remaining: remainingGems(baseGems, baseSlots) };
   }
   const changes = baseline ? compareSlots(baseline.slots, slots) : [];
   const slotChanges = new Map(changes.map(change => [change.index, change]));
@@ -369,6 +428,7 @@ function render() {
   const missing = rosters.reduce((sum, roster) => sum + roster.unavailable.length, 0);
   const partialRosters = rosters.filter(roster => !roster.rosterKnown);
   const incomplete = unknown || missing || partialRosters.length;
+  renderScore({ slots, score, remaining, gems, baseline }, peak, minimum, incomplete);
   const scope = current ? `${current.name} · ${current.server}${selectedLevel ? ` · 아이템 Lv. ${selectedLevel}` : ''}`
     : entered.length ? '직접 입력 · 11슬롯 결과' : '11슬롯 결과';
   byId('scope').textContent = scope
@@ -391,6 +451,10 @@ function render() {
     if (change) {
       li.classList.add(change.to > change.from ? 'contributed' : 'lowered');
       li.title = `${rankLabel(change.from)} → ${rankLabel(change.to)}`;
+      const badge = document.createElement('small');
+      badge.className = 'slot-change';
+      badge.textContent = !change.from ? '신규' : change.to > change.from ? '↑ 상승' : '↓ 하락';
+      li.append(badge);
     }
     return li;
   }));
@@ -411,17 +475,19 @@ function render() {
   byId('summary').textContent = notes.join(' ');
   byId('summary').hidden = !notes.length;
   renderLeftovers(remaining, filled);
-  const contributions = [];
-  let previous = baseline;
-  let inventory = baseGems;
-  otherGems.forEach((group, index) => {
-    inventory = [...inventory, ...group];
-    const next = index === otherGems.length - 1 ? { slots, counts }
-      : { slots: calculate(inventory, true, peak, minimum).slots, counts: prepareInventory(inventory).counts };
-    contributions.push({ ranks: addedRanks(previous.counts, next.counts), changes: compareSlots(previous.slots, next.slots) });
-    previous = next;
-  });
-  renderContribution(baseline, { slots, counts, remaining }, changes, contributions);
+  const transfers = baseline ? planRosterTransfer(baseGems, otherGems, slots) : [];
+  const rosterImpacts = [];
+  if (otherGems.length > 1) {
+    let previous = baseline.slots;
+    const inventory = baseGems.slice();
+    for (const [index, group] of otherGems.entries()) {
+      inventory.push(...group);
+      const next = index === otherGems.length - 1 ? slots : calculate(inventory, true, peak, minimum).slots;
+      rosterImpacts.push({ score: gemScore(next) - gemScore(previous), changes: compareSlots(previous, next) });
+      previous = next;
+    }
+  }
+  renderContribution(baseline, { slots, score, counts, remaining }, changes, transfers, rosterImpacts);
   renderCombinedRosters();
   const displayed = contributingCharacters(primaryCharacters, legacyUsed);
   byId('breakdown').hidden = !displayed.length;
@@ -563,7 +629,7 @@ combineForm.addEventListener('submit', async event => {
     additionalRosters.push(roster);
     if (combineName.value.trim().normalize('NFC') === name) combineName.value = '';
     render();
-    showMessage(`${roster.name} 원정대를 합산했습니다. 위 11슬롯 결과에 반영됐어요.`, false, status);
+    showMessage(`${roster.name} 원정대를 합산했습니다. 점수와 옮길 보석은 합산 비교에서 확인하세요.`, false, status);
   } catch (error) {
     if (!request.signal.aborted) showMessage(lookupError(error), true, status);
   } finally {
@@ -635,6 +701,7 @@ byId('manual-form').addEventListener('submit', event => {
   }).filter(gem => gem.quantity > 0);
   byId('manual-controls').hidden = false;
   byId('manual-status').textContent = `직접 입력 ${quantity(entered).toLocaleString('ko-KR')}개 적용`;
+  if (entered.length) refreshGoldPrices();
   render();
 });
 byId('reset').addEventListener('click', () => {
