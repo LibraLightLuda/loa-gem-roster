@@ -40,10 +40,14 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(async ({ page }) => expect(runtimeErrors.get(page)).toEqual([]));
 
 async function capture(page, info, name) {
-  const fits = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
-  expect(fits, `${name} exceeds viewport`).toBe(true);
+  const overflow = await page.evaluate(() => [
+    document.documentElement,
+    ...document.querySelectorAll('.slot, .impact-metrics td, .impact-gold > span, .target-options li, .manual-row'),
+  ].filter(element => element.clientWidth && element.scrollWidth - element.clientWidth > 1)
+    .map(element => element.className || element.tagName));
+  expect(overflow, `${name} horizontal overflow`).toEqual([]);
   const dir = process.env.UI_EVIDENCE_DIR;
-  if (!dir || info.project.name === 'compact') return;
+  if (!dir || (info.project.name === 'compact' && name !== '07-manual')) return;
   await mkdir(dir, { recursive: true });
   await page.screenshot({ path: join(dir, `${info.project.name}-${name}.png`), fullPage: true, animations: 'disabled' });
 }
@@ -114,6 +118,8 @@ test('combined stock, source transfer, duplicate rejection and removal', async (
   await expect(page.locator('#impact-roster-list')).toContainText('11슬롯 재현에 필요한 보석 없음');
   await expect(page.locator('#leftover-count')).toHaveText('2개');
   await page.locator('#combine-impact details > summary').click();
+  await page.locator('#combine-link').click();
+  await expect(page.locator('#impact-title')).toBeFocused();
   await capture(page, info, '05-comparison');
   await page.locator('#combined-rosters button').first().click();
   await expect(page.locator('#score-number')).toHaveText('1,090');
@@ -131,10 +137,34 @@ test('invalid lookup, manual rows, calculation and reset', async ({ page }, info
   await page.locator('#add').click();
   await page.locator('#rows input').last().fill('3');
   await page.getByRole('button', { name: '이 보석 줄 삭제' }).last().click();
+  const levelFits = await page.getByLabel('보석 레벨').evaluate(select => {
+    const naturalSize = select.cloneNode(true);
+    naturalSize.style.cssText = 'position:absolute;width:max-content;visibility:hidden';
+    select.after(naturalSize);
+    const fits = naturalSize.offsetWidth <= select.offsetWidth;
+    naturalSize.remove();
+    return fits;
+  });
+  expect(levelFits).toBe(true);
   await page.locator('#manual-form button[type="submit"]').click();
   await expect(page.locator('#score-number')).toHaveText('1,100');
   await expect(page.locator('#manual-status')).toContainText('11개 적용');
+  await expect(page.locator('#message')).toBeHidden();
   await capture(page, info, '07-manual');
   await page.locator('#reset').click();
   await expect(page.locator('#coverage')).toHaveText('0 / 11');
+});
+
+test('keyboard result focus and price failure preserve a usable loadout', async ({ page }, info) => {
+  await page.route('**/api/gem-prices', route => route.fulfill({ status: 503 }));
+  await page.locator('#name').fill(base);
+  await page.locator('#name').press('Enter');
+  await expect(page.locator('#result-title')).toBeFocused();
+  await expect(page.locator('#gold-total')).toHaveText('시세 확인 불가');
+  await expect(page.locator('#score-number')).toHaveText('1,090');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#peak-mode')).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(page.locator('#peak-minimum')).toBeVisible();
+  await capture(page, info, '08-no-prices');
 });

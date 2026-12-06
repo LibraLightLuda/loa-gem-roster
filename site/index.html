@@ -14,7 +14,7 @@
     <a class="brand" href="./"><span aria-hidden="true" class="mark">◈</span>원정대 보석실</a>
     <a class="nav-link" href="#rules">이관 규칙 <span aria-hidden="true">↓</span></a>
   </div></header>
-  <main class="shell">
+  <main class="shell workspace">
     <section class="hero" aria-labelledby="title">
       <div class="hero-copy">
         <p class="eyebrow">로스트아크 · 2부 이관</p>
@@ -66,7 +66,6 @@
           <h3 id="score-title">내 원정대 보석 점수</h3>
           <p class="score-value"><strong id="score-number"></strong><span> 점</span></p>
           <p id="score-scope"></p>
-          <p id="score-slots" class="score-detail"></p>
           <details class="score-rules"><summary>점수 기준</summary>
             <p class="score-detail">광휘는 1레벨 10점부터 10레벨 100점까지 레벨당 10점씩 오릅니다. 1성휘는 110점, 2성휘는 115점입니다. 11슬롯이 모두 10레벨이면 1,100점입니다.</p>
             <p class="score-detail">빈 슬롯은 0점입니다. 추천 11슬롯에 장착한 보석의 점수를 합산합니다.</p>
@@ -75,10 +74,10 @@
         <section class="gold-value" aria-labelledby="gold-title">
           <h3 id="gold-title">최종 14슬롯 골드 가치</h3>
           <p class="gold-total"><img src="./assets/loa/gold.png" alt="" width="24" height="24"><strong id="gold-total" role="status">시세 확인 중</strong></p>
-          <p id="gold-breakdown" class="score-detail" hidden></p>
-          <p class="score-detail">장착 11슬롯과 남은 보석 중 높은 등급 최대 3개 기준</p>
+          <p class="score-detail">장착 11슬롯 + 잔여 최대 3개</p>
           <details class="score-rules">
             <summary>골드 환산 기준</summary>
+            <p id="gold-breakdown" class="score-detail" hidden></p>
             <p class="score-detail">광휘는 같은 레벨의 4티어 겁화·작열 중 즉시구매 최저가를 적용합니다. 멸화·홍염은 이관 후 레벨의 4티어 시세로 계산합니다. 1성휘와 2성휘는 각각 10레벨 보석 3개와 6개의 가치로 환산합니다.</p>
           </details>
           <p class="gold-source"><a href="https://loawidget.com/market" target="_blank" rel="noopener">로아위젯 공개 시세</a> <span id="gold-updated"></span></p>
@@ -93,7 +92,7 @@
           <button type="submit">합산하기</button>
         </form>
         <p id="combine-status" role="status" hidden></p>
-        <a id="combine-link" href="#combine-impact" hidden>합산 비교와 옮길 보석 보기 ↓</a>
+        <a id="combine-link" href="#impact-title" hidden>합산 비교와 옮길 보석 보기 ↓</a>
         <ul id="combined-rosters" hidden></ul>
       </details>
       <section id="combine-impact" class="combine-impact" aria-labelledby="impact-title" hidden>
@@ -132,9 +131,8 @@
         <p class="summary" id="leftover-empty" hidden>남는 보석이 없어요.</p>
         <ul id="leftover-list"></ul>
       </section>
-      <div class="result-details">
-        <details id="purchase-tools" class="disclosure purchase-tools" hidden>
-          <summary>추천 구매와 목표 보석 계산</summary>
+      <details id="purchase-tools" class="disclosure purchase-tools" hidden>
+        <summary>추천 구매와 목표 보석 계산</summary>
         <div class="purchase-plan">
           <h3>추천 구매 보석</h3>
           <p id="purchase-goal" class="score-detail"></p>
@@ -165,8 +163,7 @@
           </details>
           <p id="target-pricing" class="score-detail" hidden></p>
         </section>
-        </details>
-      </div>
+      </details>
       <p id="summary" class="summary">같은 서버의 공개 장착 보석만 자동 집계합니다. 미장착 보석이 있다면 직접 입력해 합산할 수 있어요.</p>
       <details id="breakdown" class="disclosure" hidden><summary>처음 검색한 원정대 집계 내역 <span id="totals"></span></summary><div id="roster-list" class="roster-list"></div></details>
     </section>

@@ -372,7 +372,7 @@ function renderScore(loadout, peak, minimum, incomplete) {
     return;
   }
 
-  const { slots, score, gems, baseline } = loadout;
+  const { score, gems, baseline } = loadout;
   const { floor, nextRank, plans } = planPurchase(gems, peak, minimum);
   if (!scoreLoadout || scoredRoster !== current) {
     byId('target-rank').value = Math.min(MAX_RANK, nextRank);
@@ -386,7 +386,6 @@ function renderScore(loadout, peak, minimum, incomplete) {
   const source = current ? `${current.name} 원정대${baseline ? ` 외 ${additionalRosters.length}개` : ''}${entered.length ? ' + 직접 입력' : ''}` : '직접 입력';
   byId('score-scope').textContent = `${source} · ${peak ? '고점 우선' : '균등 배분'}${incomplete ? ' · 확인된 보석 기준' : ''}`;
   byId('score-number').textContent = formatNumber(score);
-  byId('score-slots').textContent = summarizeSlots(slots) || '계산에 반영할 보석이 없습니다.';
   const goal = floor ? `최저 ${rankLabel(floor)} 슬롯 하나를 ${rankLabel(nextRank)}로 올리는 최소 구매량입니다.`
     : `빈 슬롯 하나를 ${rankLabel(nextRank)} 이상으로 채울 수 있는 구매 옵션입니다.`;
   byId('purchase-goal').textContent = plans.length ? goal : '11슬롯을 모두 2성휘로 채울 수 있어요.';
