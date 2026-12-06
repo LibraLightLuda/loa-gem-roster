@@ -1,0 +1,140 @@
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { expect, test } from '@playwright/test';
+
+const base = '검증원정대';
+const added = '지원원정대';
+const third = '세번째원정대';
+const missing = '없는캐릭터';
+const errorMessage = '캐릭터를 찾을 수 없습니다. 닉네임을 확인해 주세요.';
+const prices = [0, 100, 300, 900, 2700, 8100, 24300, 72900, 218700, 656100, 1968300];
+
+const gem = (type, level, quantity) => ({ type, level, quantity });
+const character = (name, gems) => ({ name, itemLevel: '1,790.00', gems, unknown: 0, excluded: 0 });
+const rosters = {
+  [base]: [character(base, [gem('겁화', 10, 10), gem('광휘', 9, 1)]), character('장착없음', [])],
+  [added]: [character(added, [gem('작열', 9, 2)])],
+  [third]: [character(third, [gem('광휘', 1, 2)])],
+};
+const runtimeErrors = new WeakMap();
+
+test.beforeEach(async ({ page }) => {
+  const errors = [];
+  runtimeErrors.set(page, errors);
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('**/api/roster?*', async route => {
+    const { searchParams } = new URL(route.request().url());
+    const name = searchParams.get('name');
+    if (name === missing) await route.fulfill({ status: 404, json: { error: errorMessage } });
+    else {
+      const characters = rosters[name];
+      await route.fulfill({ json: { name, server: '루페온', rosterKnown: true, unavailable: [], characters } });
+    }
+  });
+  await page.route('**/api/gem-prices', route => route.fulfill({ json: { prices, checkedAt: Date.UTC(2026, 11, 7, 3) } }));
+  await page.route('**/api/visits?*', route => route.fulfill({ json: { today: 12, total: 345 } }));
+  await page.goto('/');
+  await expect(page.locator('#visitor-count')).toContainText('345');
+});
+
+test.afterEach(async ({ page }) => expect(runtimeErrors.get(page)).toEqual([]));
+
+async function capture(page, info, name) {
+  const fits = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+  expect(fits, `${name} exceeds viewport`).toBe(true);
+  const dir = process.env.UI_EVIDENCE_DIR;
+  if (!dir || info.project.name === 'compact') return;
+  await mkdir(dir, { recursive: true });
+  await page.screenshot({ path: join(dir, `${info.project.name}-${name}.png`), fullPage: true, animations: 'disabled' });
+}
+
+async function search(page, name = base) {
+  await page.locator('#name').fill(name);
+  await page.locator('#search button').click();
+}
+
+async function combine(page, name) {
+  await page.locator('#combine-name').fill(name);
+  await page.locator('#combine-form button').click();
+}
+
+test('initial screen and example loadout', async ({ page }, info) => {
+  await expect(page.locator('#coverage')).toHaveText('0 / 11');
+  await expect(page.locator('#primary-score')).toBeHidden();
+  await capture(page, info, '01-home');
+  await page.locator('#demo').click();
+  await expect(page.locator('#coverage')).toHaveText('11 / 11');
+  await expect(page.locator('#combine')).toBeHidden();
+  await capture(page, info, '02-example');
+});
+
+test('roster, source gems, recent search, peak minimum, purchase targets', async ({ page }, info) => {
+  await search(page);
+  await expect(page.locator('#score-number')).toHaveText('1,090');
+  await expect(page.locator('#gold-total')).toHaveText('20,339,100 G');
+  await expect(page.locator('#recent-list button')).toHaveText(base);
+  await page.locator('#breakdown > summary').click();
+  await expect(page.locator('#roster-list')).toContainText('아이템 Lv. 1,790.00');
+  await expect(page.locator('#roster-list')).not.toContainText('장착없음');
+  await capture(page, info, '03-result');
+
+  await page.getByText('추천 구매와 목표 보석 계산', { exact: true }).click();
+  await page.locator('#target-rank').selectOption('10');
+  await expect(page.locator('#target-status')).toContainText('10/11');
+  await expect(page.locator('#target-options')).toContainText('최소 구매 수량');
+  await expect(page.locator('#purchase-options')).toContainText('+10점');
+  await page.locator('#target-more > summary').click();
+  await expect(page.locator('#target-extra li').first()).toBeVisible();
+  await capture(page, info, '04-purchase');
+
+  await page.locator('#peak-mode').check();
+  await page.locator('#peak-minimum').selectOption('10');
+  await expect(page.locator('#coverage')).toHaveText('10 / 11');
+  await expect(page.locator('#slots .empty')).toHaveCount(1);
+  await expect(page.locator('#score-number')).toHaveText('1,000');
+  await page.locator('#peak-mode').uncheck();
+  await page.reload();
+  await page.locator('#recent-list button').click();
+  await expect(page.locator('#score-number')).toHaveText('1,090');
+});
+
+test('combined stock, source transfer, duplicate rejection and removal', async ({ page }, info) => {
+  await search(page);
+  await expect(page.locator('#score-number')).toHaveText('1,090');
+  await page.locator('#combine > summary').click();
+  await combine(page, added);
+  await expect(page.locator('#impact-score td').last()).toHaveText('+10점');
+  await expect(page.locator('#impact-gold [data-value]').last()).toHaveText('+1,312,200');
+  await expect(page.locator('#transfer-total')).toHaveText('총 2개');
+  await expect(page.locator('#impact-roster-list')).toContainText('작열 9레벨 ×2');
+  await expect(page.locator('#slots .contributed')).toHaveCount(1);
+  await combine(page, added);
+  await expect(page.locator('#combine-status')).toContainText('한 번만 집계');
+  await combine(page, third);
+  await expect(page.locator('#impact-roster-list')).toContainText('11슬롯 재현에 필요한 보석 없음');
+  await expect(page.locator('#leftover-count')).toHaveText('2개');
+  await page.locator('#combine-impact details > summary').click();
+  await capture(page, info, '05-comparison');
+  await page.locator('#combined-rosters button').first().click();
+  await expect(page.locator('#score-number')).toHaveText('1,090');
+  await page.locator('#combined-rosters button').first().click();
+  await expect(page.locator('#combine-impact')).toBeHidden();
+});
+
+test('invalid lookup, manual rows, calculation and reset', async ({ page }, info) => {
+  await search(page, missing);
+  await expect(page.locator('#message')).toHaveText(errorMessage);
+  await capture(page, info, '06-error');
+  await page.locator('#manual-link').click();
+  await expect(page.locator('#rows input').first()).toBeFocused();
+  await page.locator('#rows input').first().fill('11');
+  await page.locator('#add').click();
+  await page.locator('#rows input').last().fill('3');
+  await page.getByRole('button', { name: '이 보석 줄 삭제' }).last().click();
+  await page.locator('#manual-form button[type="submit"]').click();
+  await expect(page.locator('#score-number')).toHaveText('1,100');
+  await expect(page.locator('#manual-status')).toContainText('11개 적용');
+  await capture(page, info, '07-manual');
+  await page.locator('#reset').click();
+  await expect(page.locator('#coverage')).toHaveText('0 / 11');
+});

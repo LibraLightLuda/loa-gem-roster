@@ -4,3 +4,5 @@ dist/
 !.openai/hosting.json
 node_modules/
 .wrangler/
+test-results/
+playwright-report/
