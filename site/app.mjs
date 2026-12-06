@@ -90,6 +90,13 @@ function showMessage(text = '', problem = false, target = message) {
   target.classList.toggle('problem', problem);
 }
 
+function focusResult() {
+  const title = byId('result-title');
+  title.focus({ preventScroll: true });
+  const { top, bottom } = title.getBoundingClientRect();
+  if (top < 0 || bottom > window.innerHeight * 0.7) title.scrollIntoView({ block: 'start' });
+}
+
 function conversionLabel(gem) {
   const rank = transferRank(gem);
   if (!rank) return '';
@@ -359,6 +366,7 @@ function renderLeftovers(remaining, filled) {
 function renderScore(loadout, peak, minimum, incomplete) {
   const panel = byId('primary-score');
   panel.hidden = current === demo || (!current && !entered.length);
+  byId('purchase-tools').hidden = panel.hidden;
   if (panel.hidden) {
     scoreLoadout = null;
     return;
@@ -559,6 +567,7 @@ function resetCombinedRosters() {
   activeCombine = undefined;
   additionalRosters = [];
   combine.open = false;
+  byId('purchase-tools').open = false;
   combineForm.reset();
   combineButton.disabled = false;
   combineButton.textContent = '합산하기';
@@ -587,6 +596,7 @@ search.addEventListener('submit', async event => {
     rememberSearch(data.name);
     render();
     showMessage();
+    focusResult();
   } catch (error) {
     if (!request.signal.aborted) {
       showMessage(lookupError(error), true);
@@ -648,6 +658,7 @@ byId('demo').addEventListener('click', () => {
   current = demo;
   showMessage();
   render();
+  focusResult();
 });
 
 function addRow(focus = false) {
@@ -703,6 +714,10 @@ byId('manual-form').addEventListener('submit', event => {
   byId('manual-status').textContent = `직접 입력 ${quantity(entered).toLocaleString('ko-KR')}개 적용`;
   if (entered.length) refreshGoldPrices();
   render();
+  if (entered.length) {
+    if (message.classList.contains('problem')) showMessage();
+    focusResult();
+  }
 });
 byId('reset').addEventListener('click', () => {
   entered = [];
