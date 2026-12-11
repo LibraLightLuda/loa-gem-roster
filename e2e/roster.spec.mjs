@@ -42,7 +42,7 @@ test.afterEach(async ({ page }) => expect(runtimeErrors.get(page)).toEqual([]));
 async function capture(page, info, name) {
   const overflow = await page.evaluate(() => [
     document.documentElement,
-    ...document.querySelectorAll('.slot, .impact-metrics td, .impact-gold > span, .target-options li, .manual-row'),
+    ...document.querySelectorAll('.slot, .impact-metrics td, .impact-gold > span, .purchase-preview, .purchase-option, .target-options li, .manual-row'),
   ].filter(element => element.clientWidth && element.scrollWidth - element.clientWidth > 1)
     .map(element => element.className || element.tagName));
   expect(overflow, `${name} horizontal overflow`).toEqual([]);
@@ -89,12 +89,21 @@ test('roster, source gems, recent search, peak minimum, purchase targets', async
   await capture(page, info, '03-result');
 
   await page.getByText('추천 구매와 목표 보석 계산', { exact: true }).click();
+  await expect(page.locator('#purchase-upgrade .purchase-rank strong')).toHaveText(['광휘 9레벨', '광휘 10레벨']);
+  await expect(page.locator('#purchase-options li').first().locator('.purchase-icons img')).toHaveCount(3);
+  await page.locator('#target-rank').selectOption('11');
+  await expect(page.locator('#target-visual')).toContainText('성휘 1레벨');
+  await expect(page.locator('#target-progress')).toHaveJSProperty('value', 0);
   await page.locator('#target-rank').selectOption('10');
-  await expect(page.locator('#target-status')).toContainText('10/11');
+  await expect(page.locator('#target-visual')).toContainText('광휘 10레벨');
+  await expect(page.locator('#target-ready')).toHaveText('10/11슬롯');
+  await expect(page.locator('#target-progress')).toHaveJSProperty('value', 10);
   await expect(page.locator('#target-options')).toContainText('최소 구매 수량');
   await expect(page.locator('#purchase-options')).toContainText('+10점');
   await page.locator('#target-more > summary').click();
   await expect(page.locator('#target-extra li').first()).toBeVisible();
+  const purchaseImages = page.locator('#purchase-tools .purchase-icons img');
+  await expect.poll(() => purchaseImages.evaluateAll(images => images.length > 0 && images.every(image => image.complete && image.naturalWidth > 0))).toBe(true);
   await capture(page, info, '04-purchase');
 
   await page.locator('#peak-mode').check();

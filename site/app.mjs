@@ -254,6 +254,35 @@ function summarizeSlots(slots) {
 const rankIcon = rank => rank > 10 ? gemIcon('성휘', rank - 10) : gemIcon(rank ? '광휘' : '', rank);
 const formatGold = amount => `${amount.toLocaleString('ko-KR')} G`;
 
+function purchaseRank(rank, caption) {
+  const item = document.createElement('span');
+  item.className = 'purchase-rank';
+  const description = document.createElement('span');
+  const label = document.createElement('small');
+  label.textContent = caption;
+  const name = document.createElement('strong');
+  name.textContent = rankLabel(rank);
+  description.append(label, name);
+  item.append(rankIcon(rank), description);
+  return item;
+}
+
+function purchaseGem(level, quantity, types) {
+  const item = document.createElement('span');
+  item.className = 'purchase-gem';
+  const icons = document.createElement('span');
+  icons.className = 'purchase-icons';
+  icons.append(...types.map(type => gemIcon(type, level)));
+  const description = document.createElement('span');
+  const label = document.createElement('strong');
+  label.textContent = `${level}레벨 ×${formatNumber(quantity)}`;
+  const choices = document.createElement('small');
+  choices.textContent = `${types.join('·')} 중 하나`;
+  description.append(label, choices);
+  item.append(icons, description);
+  return item;
+}
+
 function renderTargetPurchase() {
   if (!scoreLoadout) return;
   const target = Number(byId('target-rank').value);
@@ -268,17 +297,18 @@ function renderTargetPurchase() {
   const cheapest = prices ? plans[0] : null;
   const fewest = plans.reduce((best, plan) => !best || plan.quantity < best.quantity ? plan : best, null);
   const ordered = fewest ? [fewest, ...plans.filter(plan => plan !== fewest)] : [];
+  byId('target-visual').replaceChildren(purchaseRank(target, '목표 등급'));
+  byId('target-ready').textContent = `${ready}/${SLOT_COUNT}슬롯`;
+  byId('target-progress').value = ready;
   byId('target-status').textContent = plans.length
-    ? `현재 목표 이상 ${ready}/${SLOT_COUNT}슬롯 · 아래 구매안 중 하나면 목표를 달성해요.`
+    ? '아래 구매안 중 하나면 목표를 달성해요.'
     : `보유 보석으로 ${SLOT_COUNT}슬롯 모두 ${rankLabel(target)} 이상을 채울 수 있어요.`;
   const rows = ordered.map(plan => {
     const { level, quantity, cost } = plan;
     const row = document.createElement('li');
     const purchase = document.createElement('span');
     purchase.className = 'target-quantity';
-    const buy = document.createElement('strong');
-    buy.textContent = `${level}레벨 겁화·작열 ×${quantity.toLocaleString('ko-KR')}`;
-    purchase.append(buy);
+    purchase.append(purchaseGem(level, quantity, ['겁화', '작열']));
     if (plan === fewest) {
       const tag = document.createElement('small');
       tag.className = 'target-quantity-tag';
@@ -386,14 +416,21 @@ function renderScore(loadout, peak, minimum, incomplete) {
   const source = current ? `${current.name} 원정대${baseline ? ` 외 ${additionalRosters.length}개` : ''}${entered.length ? ' + 직접 입력' : ''}` : '직접 입력';
   byId('score-scope').textContent = `${source} · ${peak ? '고점 우선' : '균등 배분'}${incomplete ? ' · 확인된 보석 기준' : ''}`;
   byId('score-number').textContent = formatNumber(score);
-  const goal = floor ? `최저 ${rankLabel(floor)} 슬롯 하나를 ${rankLabel(nextRank)}로 올리는 최소 구매량입니다.`
-    : `빈 슬롯 하나를 ${rankLabel(nextRank)} 이상으로 채울 수 있는 구매 옵션입니다.`;
-  byId('purchase-goal').textContent = plans.length ? goal : '11슬롯을 모두 2성휘로 채울 수 있어요.';
+  const upgrade = byId('purchase-upgrade');
+  upgrade.hidden = !plans.length;
+  if (plans.length) {
+    const arrow = document.createElement('span');
+    arrow.className = 'purchase-arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '→';
+    upgrade.replaceChildren(purchaseRank(floor, '현재 최저'), arrow, purchaseRank(nextRank, '한 슬롯 목표'));
+  }
+  byId('purchase-goal').textContent = plans.length
+    ? '아래 구매안 중 하나를 선택하세요.'
+    : '11슬롯을 모두 2성휘로 채울 수 있어요.';
   byId('purchase-options').replaceChildren(...plans.map(plan => {
     const option = document.createElement('li');
     option.className = 'purchase-option';
-    const buy = document.createElement('strong');
-    buy.textContent = `${plan.level}레벨 겁화·작열·광휘 ×${plan.quantity}`;
     const gain = document.createElement('span');
     gain.className = 'purchase-score';
     gain.dataset.direction = Math.sign(plan.gain);
@@ -401,7 +438,7 @@ function renderScore(loadout, peak, minimum, incomplete) {
     const projected = document.createElement('p');
     projected.className = 'score-detail';
     projected.textContent = `구매 후 ${plan.score.toLocaleString('ko-KR')}점 · ${summarizeSlots(plan.slots)}`;
-    option.append(buy, gain, projected);
+    option.append(purchaseGem(plan.level, plan.quantity, ['겁화', '작열', '광휘']), gain, projected);
     return option;
   }));
 }

@@ -7,7 +7,7 @@
   <meta name="description" content="로스트아크 캐릭터 닉네임으로 원정대 장착 보석을 찾아 2부 이관 후의 조합, 보석 점수, 구매 계획을 확인하세요.">
   <title>내 원정대 보석으로 어디까지 채울까? · 원정대 보석실</title>
   <link rel="icon" href="./assets/loa/radiant-10.png" type="image/png">
-  <link rel="stylesheet" href="./style.css?v=1.15.0">
+  <link rel="stylesheet" href="./style.css?v=1.15.1">
 </head>
 <body>
   <header class="top"><div class="shell bar">
@@ -136,10 +136,11 @@
         <ul id="leftover-list"></ul>
       </section>
       <details id="purchase-tools" class="disclosure purchase-tools" hidden>
-        <summary>추천 구매와 목표 보석 계산</summary>
+        <summary><img class="gem-icon" src="./assets/loa/damage-10.png" alt="" width="24" height="24">추천 구매와 목표 보석 계산</summary>
         <div class="purchase-content">
           <div class="purchase-plan">
             <h3>추천 구매 보석</h3>
+            <div id="purchase-upgrade" class="purchase-preview" hidden></div>
             <p id="purchase-goal" class="score-detail"></p>
             <ul id="purchase-options"></ul>
           </div>
@@ -159,6 +160,13 @@
                   <option value="11">성휘 1레벨</option><option value="12">성휘 2레벨</option>
                 </optgroup>
               </select>
+            </div>
+            <div class="purchase-preview target-preview">
+              <div id="target-visual"></div>
+              <div class="target-progress">
+                <p class="score-detail">현재 목표 충족 <strong id="target-ready" aria-live="polite"></strong></p>
+                <progress id="target-progress" max="11" value="0" aria-label="현재 목표 등급을 충족한 장착 슬롯"></progress>
+              </div>
             </div>
             <p id="target-status" class="score-detail" aria-live="polite"></p>
             <ul id="target-options" class="target-options"></ul>
@@ -202,7 +210,7 @@
       <span>오늘 <b data-today></b></span><span>누적 <b data-total></b></span>
     </span>
   </footer>
-  <script src="./app.mjs?v=1.15.0" type="module"></script>
+  <script src="./app.mjs?v=1.15.1" type="module"></script>
   <script src="./visitor-counter.mjs?v=1.12.0" type="module"></script>
 </body>
 </html>
