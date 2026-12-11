@@ -453,7 +453,18 @@ function render() {
   byId('slots').replaceChildren(...slots.map((rank, index) => {
     const li = document.createElement('li');
     li.className = `slot ${rank > 10 ? 'high' : rank ? '' : 'empty'}`;
-    li.append(rankIcon(rank), document.createTextNode(rankLabel(rank)));
+    const label = document.createElement('span');
+    label.className = 'slot-name';
+    if (rank) {
+      const [type, level] = rankLabel(rank).split(' ');
+      const tier = document.createElement('strong');
+      tier.className = 'slot-rank';
+      tier.textContent = level;
+      label.append(type, ' ', tier);
+    } else {
+      label.textContent = rankLabel(rank);
+    }
+    li.append(rankIcon(rank), label);
     const change = slotChanges.get(index);
     if (change) {
       li.classList.add(change.to > change.from ? 'contributed' : 'lowered');

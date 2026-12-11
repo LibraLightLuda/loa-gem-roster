@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0b10">
-  <meta name="description" content="내 원정대 보석으로 성휘까지 갈 수 있을까? 로스트아크 캐릭터 닉네임으로 2부 이관 후 장착할 보석과 보석 점수를 확인해 보세요.">
+  <meta name="theme-color" content="#0d0d10">
+  <meta name="description" content="로스트아크 캐릭터 닉네임으로 원정대 장착 보석을 찾아 2부 이관 후의 조합, 보석 점수, 구매 계획을 확인하세요.">
   <title>내 원정대 보석으로 어디까지 채울까? · 원정대 보석실</title>
   <link rel="icon" href="./assets/loa/radiant-10.png" type="image/png">
-  <link rel="stylesheet" href="./style.css?v=1.14.1">
+  <link rel="stylesheet" href="./style.css?v=1.15.0">
 </head>
 <body>
   <header class="top"><div class="shell bar">
@@ -19,20 +19,25 @@
       <div class="hero-copy">
         <p class="eyebrow">로스트아크 · 2부 보석 이관</p>
         <h1 id="title">내 원정대 보석으로 <br>어디까지 채울까?</h1>
-        <p class="intro">캐릭터 닉네임만 넣어 보세요.<br class="desktop-break"> 내 원정대 보석으로 11칸을 어디까지 올릴 수 있는지 알려드려요.</p>
+        <p class="intro">닉네임을 넣으면 이관 뒤 장착할 보석과 점수를 볼 수 있어요.</p>
         <form id="search" class="search" role="search">
           <label for="name">로스트아크 캐릭터 닉네임</label>
           <input id="name" name="name" type="search" inputmode="search" maxlength="20" autocomplete="off" placeholder="캐릭터 닉네임 입력" required spellcheck="false">
           <button type="submit">원정대 검색</button>
         </form>
+        <p id="message" class="message" role="status" aria-live="polite" hidden></p>
         <div class="quick"><button id="demo" type="button" class="text-btn">예시 보기</button><button id="manual-link" type="button" class="text-btn">보석 직접 입력</button></div>
         <nav class="recent" id="recent" aria-label="최근 검색" hidden><span>최근 검색</span><div id="recent-list" class="recent-list"></div></nav>
       </div>
       <figure class="transfer-figure">
-        <figcaption>2부 보석 이관 예시</figcaption>
+        <figcaption>보석 합성 예시</figcaption>
         <div class="transfer-diagram">
           <div class="diagram-step">
-            <div class="diagram-jewel"><img src="./assets/loa/radiant-10.png" alt="" width="64" height="64"></div>
+            <div class="diagram-jewel diagram-materials" aria-hidden="true">
+              <img src="./assets/loa/radiant-10.png" alt="" width="64" height="64">
+              <img src="./assets/loa/radiant-10.png" alt="" width="64" height="64">
+              <img src="./assets/loa/radiant-10.png" alt="" width="64" height="64">
+            </div>
             <span>광휘 10레벨 <b>×3</b></span>
           </div>
           <span class="diagram-arrow" aria-hidden="true">→</span>
@@ -45,7 +50,6 @@
       </figure>
     </section>
 
-    <p id="message" class="message" role="status" aria-live="polite" hidden></p>
     <section class="results" id="results" aria-labelledby="result-title" aria-busy="false">
       <div class="loadout">
         <div class="result-head">
@@ -133,36 +137,38 @@
       </section>
       <details id="purchase-tools" class="disclosure purchase-tools" hidden>
         <summary>추천 구매와 목표 보석 계산</summary>
-        <div class="purchase-plan">
-          <h3>추천 구매 보석</h3>
-          <p id="purchase-goal" class="score-detail"></p>
-          <ul id="purchase-options"></ul>
-        </div>
-        <section class="target-purchase" aria-labelledby="target-title">
-          <h3 id="target-title">목표 보석 구매 계획</h3>
-          <div class="target-field">
-            <label for="target-rank">11슬롯 목표 등급</label>
-            <select id="target-rank">
-              <optgroup label="광휘">
-                <option value="1">광휘 1레벨</option><option value="2">광휘 2레벨</option>
-                <option value="3">광휘 3레벨</option><option value="4">광휘 4레벨</option>
-                <option value="5">광휘 5레벨</option><option value="6">광휘 6레벨</option>
-                <option value="7">광휘 7레벨</option><option value="8">광휘 8레벨</option>
-                <option value="9">광휘 9레벨</option><option value="10" selected>광휘 10레벨</option>
-              </optgroup>
-              <optgroup label="성휘">
-                <option value="11">성휘 1레벨</option><option value="12">성휘 2레벨</option>
-              </optgroup>
-            </select>
+        <div class="purchase-content">
+          <div class="purchase-plan">
+            <h3>추천 구매 보석</h3>
+            <p id="purchase-goal" class="score-detail"></p>
+            <ul id="purchase-options"></ul>
           </div>
-          <p id="target-status" class="score-detail" aria-live="polite"></p>
-          <ul id="target-options" class="target-options"></ul>
-          <details id="target-more" class="score-rules" hidden>
-            <summary>다른 구매 레벨 보기</summary>
-            <ul id="target-extra" class="target-options"></ul>
-          </details>
-          <p id="target-pricing" class="score-detail" hidden></p>
-        </section>
+          <section class="target-purchase" aria-labelledby="target-title">
+            <h3 id="target-title">목표 보석 구매 계획</h3>
+            <div class="target-field">
+              <label for="target-rank">11슬롯 목표 등급</label>
+              <select id="target-rank">
+                <optgroup label="광휘">
+                  <option value="1">광휘 1레벨</option><option value="2">광휘 2레벨</option>
+                  <option value="3">광휘 3레벨</option><option value="4">광휘 4레벨</option>
+                  <option value="5">광휘 5레벨</option><option value="6">광휘 6레벨</option>
+                  <option value="7">광휘 7레벨</option><option value="8">광휘 8레벨</option>
+                  <option value="9">광휘 9레벨</option><option value="10" selected>광휘 10레벨</option>
+                </optgroup>
+                <optgroup label="성휘">
+                  <option value="11">성휘 1레벨</option><option value="12">성휘 2레벨</option>
+                </optgroup>
+              </select>
+            </div>
+            <p id="target-status" class="score-detail" aria-live="polite"></p>
+            <ul id="target-options" class="target-options"></ul>
+            <details id="target-more" class="score-rules" hidden>
+              <summary>다른 구매 레벨 보기</summary>
+              <ul id="target-extra" class="target-options"></ul>
+            </details>
+            <p id="target-pricing" class="score-detail" hidden></p>
+          </section>
+        </div>
       </details>
       <p id="summary" class="summary">같은 서버의 공개 장착 보석만 자동 집계합니다. 미장착 보석이 있다면 직접 입력해 합산할 수 있어요.</p>
       <details id="breakdown" class="disclosure" hidden><summary>처음 검색한 원정대 집계 내역 <span id="totals"></span></summary><div id="roster-list" class="roster-list"></div></details>
@@ -196,7 +202,7 @@
       <span>오늘 <b data-today></b></span><span>누적 <b data-total></b></span>
     </span>
   </footer>
-  <script src="./app.mjs?v=1.14.0" type="module"></script>
+  <script src="./app.mjs?v=1.15.0" type="module"></script>
   <script src="./visitor-counter.mjs?v=1.12.0" type="module"></script>
 </body>
 </html>

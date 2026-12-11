@@ -5,7 +5,7 @@ import { localDatabase } from './local-database.mjs';
 import worker from './worker.mjs';
 
 const env = { DB: localDatabase() };
-const mime = { html: 'text/html; charset=utf-8', css: 'text/css', mjs: 'text/javascript', webp: 'image/webp', png: 'image/png' };
+const mime = { html: 'text/html; charset=utf-8', css: 'text/css', mjs: 'text/javascript', webp: 'image/webp', png: 'image/png', woff2: 'font/woff2' };
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, `http://${request.headers.host ?? 'localhost'}`);
   if (['/api/roster', '/api/visits', '/api/gem-prices'].includes(url.pathname)) {

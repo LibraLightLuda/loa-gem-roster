@@ -63,6 +63,12 @@ async function combine(page, name) {
 }
 
 test('initial screen and example loadout', async ({ page }, info) => {
+  await expect(page.locator('h1')).toHaveText('내 원정대 보석으로 어디까지 채울까?');
+  const koreanFontLoaded = await page.evaluate(async () => {
+    const faces = await document.fonts.load('700 30px "Noto Sans KR UI"', '원정대 보석');
+    return faces.some(face => face.status === 'loaded');
+  });
+  expect(koreanFontLoaded).toBe(true);
   await expect(page.locator('#coverage')).toHaveText('0 / 11');
   await expect(page.locator('#primary-score')).toBeHidden();
   await capture(page, info, '01-home');
@@ -97,8 +103,13 @@ test('roster, source gems, recent search, peak minimum, purchase targets', async
   await expect(page.locator('#slots .empty')).toHaveCount(1);
   await expect(page.locator('#score-number')).toHaveText('1,000');
   await page.locator('#peak-mode').uncheck();
+  await page.evaluate(name => {
+    const names = Array.from({ length: 19 }, (_, index) => `이전캐릭터${index + 1}`);
+    localStorage.setItem('loa-gem-roster:recent-searches', JSON.stringify([...names, name]));
+  }, base);
   await page.reload();
-  await page.locator('#recent-list button').click();
+  await expect(page.locator('#recent-list button')).toHaveCount(20);
+  await page.locator('#recent-list button').last().click();
   await expect(page.locator('#score-number')).toHaveText('1,090');
 });
 
