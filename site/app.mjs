@@ -283,6 +283,33 @@ function purchaseGem(level, quantity, types) {
   return item;
 }
 
+function renderTargetPreview(target, ready, needsPurchase) {
+  const preview = byId('target-preview');
+  const state = `${target}/${ready}/${needsPurchase}`;
+  if (preview.dataset.state === state) return;
+  preview.dataset.state = state;
+
+  const makeSlots = projected => Array.from({ length: SLOT_COUNT }, (_, index) => {
+    const slot = document.createElement('span');
+    slot.className = 'target-slot';
+    if (index < ready) slot.classList.add('ready');
+    else if (projected) {
+      slot.classList.add('added');
+      slot.style.setProperty('--slot-delay', `${(index - ready) * 24}ms`);
+    }
+    return slot;
+  });
+
+  byId('target-visual').replaceChildren(purchaseRank(target, '목표 등급'));
+  byId('target-ready').textContent = `${ready}/${SLOT_COUNT}슬롯`;
+  byId('target-after-count').textContent = `${SLOT_COUNT}/${SLOT_COUNT}슬롯`;
+  byId('target-after-label').textContent = needsPurchase
+    ? '구매·합성 후'
+    : ready === SLOT_COUNT ? '이미 목표 달성' : '보유 보석 합성 후';
+  byId('target-current-slots').replaceChildren(...makeSlots(false));
+  byId('target-after-slots').replaceChildren(...makeSlots(true));
+}
+
 function renderTargetPurchase() {
   if (!scoreLoadout) return;
   const target = Number(byId('target-rank').value);
@@ -297,9 +324,7 @@ function renderTargetPurchase() {
   const cheapest = prices ? plans[0] : null;
   const fewest = plans.reduce((best, plan) => !best || plan.quantity < best.quantity ? plan : best, null);
   const ordered = fewest ? [fewest, ...plans.filter(plan => plan !== fewest)] : [];
-  byId('target-visual').replaceChildren(purchaseRank(target, '목표 등급'));
-  byId('target-ready').textContent = `${ready}/${SLOT_COUNT}슬롯`;
-  byId('target-progress').value = ready;
+  renderTargetPreview(target, ready, plans.length > 0);
   byId('target-status').textContent = plans.length
     ? '아래 구매안 중 하나면 목표를 달성해요.'
     : `보유 보석으로 ${SLOT_COUNT}슬롯 모두 ${rankLabel(target)} 이상을 채울 수 있어요.`;

@@ -328,22 +328,27 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 .purchase-arrow { flex: none; color: var(--muted); }
 .purchase-icons { display: flex; flex: none; gap: 2px; }
 .purchase-icons .gem-icon { width: 24px; height: 24px; }
-.target-progress { flex: 1; min-width: 0; }
-#target-ready { white-space: nowrap; }
-#target-progress {
-  display: block;
-  width: 100%;
-  height: 6px;
-  margin-top: 4px;
-  appearance: none;
-  border: 0;
-  border-radius: 3px;
-  background: var(--line);
-  accent-color: var(--accent);
+.target-preview { display: grid; gap: 8px; }
+.target-comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
 }
-#target-progress::-webkit-progress-bar { border-radius: 3px; background: var(--line); }
-#target-progress::-webkit-progress-value { border-radius: 3px; background: var(--accent); }
-#target-progress::-moz-progress-bar { border-radius: 3px; background: var(--accent); }
+.target-stage > strong { font-size: .9375rem; white-space: nowrap; }
+.target-slots { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 2px; margin-top: 6px; }
+.target-slot { height: 9px; border-radius: 2px; background: var(--line); }
+.target-slot.ready { background: #8e8a9f; }
+.target-slot.added { background: var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .target-slot.added { animation: target-slot-appear .24s ease-out var(--slot-delay, 0ms) both; }
+}
+@keyframes target-slot-appear {
+  from { opacity: .3; transform: scaleY(.45); }
+  to { opacity: 1; transform: scaleY(1); }
+}
 .purchase-option, .target-options li {
   display: flex;
   align-items: center;

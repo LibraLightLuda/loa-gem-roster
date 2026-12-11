@@ -161,11 +161,20 @@
                 </optgroup>
               </select>
             </div>
-            <div class="purchase-preview target-preview">
+            <div id="target-preview" class="purchase-preview target-preview">
               <div id="target-visual"></div>
-              <div class="target-progress">
-                <p class="score-detail">현재 목표 충족 <strong id="target-ready" aria-live="polite"></strong></p>
-                <progress id="target-progress" max="11" value="0" aria-label="현재 목표 등급을 충족한 장착 슬롯"></progress>
+              <div class="target-comparison">
+                <div class="target-stage">
+                  <p class="score-detail">현재 목표 충족</p>
+                  <strong id="target-ready" aria-live="polite"></strong>
+                  <div id="target-current-slots" class="target-slots" aria-hidden="true"></div>
+                </div>
+                <span class="purchase-arrow" aria-hidden="true">→</span>
+                <div class="target-stage">
+                  <p id="target-after-label" class="score-detail"></p>
+                  <strong id="target-after-count"></strong>
+                  <div id="target-after-slots" class="target-slots" aria-hidden="true"></div>
+                </div>
               </div>
             </div>
             <p id="target-status" class="score-detail" aria-live="polite"></p>
