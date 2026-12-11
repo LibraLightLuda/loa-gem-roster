@@ -18,6 +18,7 @@
 
 - 검증 기반, 화면 변경, 후속 수정은 검토·되돌리기 쉬운 커밋으로 나눕니다. 작업 요약에 검증한 환경과 남은 검증을 기록합니다.
 - 화면을 수정했다면 HTML의 CSS·JS 리소스 버전도 확인합니다. 공개 GitHub Pages와 Cloudflare의 상대 에셋 경로와 기존 API 경로를 보존합니다.
-- `main`은 배포 워크플로가 실행되는 브랜치입니다. UI를 먼저 작업 브랜치에서 검증하고 사용자 요청 범위에 맞춰 배포합니다.
+- 원정대 보석실의 서비스 변경은 작업 브랜치에서 검증한 뒤 GitHub `main`에 올리고 라이브 배포까지 진행합니다. 배포 후 [공개 사이트](https://roster-gem-planner.pages.dev/)에서 변경 사항을 확인합니다.
+- GitHub Actions에서 Cloudflare 배포가 건너뛰어지면 저장소 루트에서 `npx --yes wrangler@4.170.0 pages deploy site --project-name roster-gem-planner --branch main`으로 직접 배포합니다.
 
 [AGENTS.md 형식 참고](https://github.com/agentsmd/agents.md)
