@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 const base = '검증원정대';
 const added = '지원원정대';
 const third = '세번째원정대';
+const transfer = '이관검증원정대';
 const missing = '없는캐릭터';
 const errorMessage = '캐릭터를 찾을 수 없습니다. 닉네임을 확인해 주세요.';
 const prices = [0, 100, 300, 900, 2700, 8100, 24300, 72900, 218700, 656100, 1968300];
@@ -15,6 +16,18 @@ const rosters = {
   [base]: [character(base, [gem('겁화', 10, 10), gem('광휘', 9, 1)]), character('장착없음', [])],
   [added]: [character(added, [gem('작열', 9, 2)])],
   [third]: [character(third, [gem('광휘', 1, 2)])],
+  [transfer]: [
+    {
+      ...character(transfer, [
+        { ...gem('광휘', 7, 2), adjustment: 'bound8' },
+        { ...gem('광휘', 8, 1), adjustment: 'restorable' },
+        gem('멸화', 2, 3),
+      ]),
+      excluded: 1,
+      unknown: 2,
+    },
+    character('동료캐릭터', [gem('겁화', 10, 2), gem('광휘', 9, 1)]),
+  ],
 };
 const runtimeErrors = new WeakMap();
 
@@ -132,6 +145,55 @@ test('roster, source gems, recent search, peak minimum, purchase targets', async
   await expect(page.locator('#recent-list button')).toHaveCount(20);
   await page.locator('#recent-list button').last().click();
   await expect(page.locator('#score-number')).toHaveText('1,090');
+});
+
+test('conversion table keeps characters in view during touch and mouse scrolling', async ({ page }, info) => {
+  await expect(page.locator('#rules a')).toHaveAttribute('href', 'https://lostark.game.onstove.com/News/Notice/Views/13608');
+  await search(page, transfer);
+  await page.locator('#breakdown > summary').click();
+  const table = page.locator('#roster-list');
+  await expect(table.locator('thead th')).toHaveText(['캐릭터', '이관 전', '계산 반영', '수량']);
+  await expect(table.locator('tbody')).toHaveCount(2);
+  await expect(table).toContainText('거래 불가 제외 1개 · 확인 불가 2개');
+  const bound = table.locator('tbody tr').filter({ hasText: '귀속 광휘 8레벨' });
+  await expect(bound).toContainText('거래 가능 광휘 7레벨');
+  await expect(bound.locator('.roster-gem img').first()).toHaveAttribute('src', /radiant-8\.png$/);
+  await expect(bound.locator('.roster-gem img').last()).toHaveAttribute('src', /radiant-7\.png$/);
+  await expect(bound.locator('.roster-quantity')).toHaveText('2개');
+  await expect(table).toContainText('복원 후 거래 가능 광휘 8레벨');
+  await expect(table).toContainText('이관 전 합성 재료');
+  await expect(table).toContainText('그대로 반영');
+  await capture(page, info, '09-transfer-table');
+
+  if (info.project.name === 'desktop') await page.setViewportSize({ width: 520, height: 900 });
+  const scroll = page.locator('#roster-scroll');
+  await expect(scroll).toHaveAttribute('data-scrollable', '');
+  await scroll.scrollIntoViewIfNeeded();
+  const box = await scroll.boundingBox();
+  const pinned = table.locator('tbody .roster-character').first();
+  const pinnedX = (await pinned.boundingBox()).x;
+  const x = Math.round(box.x + box.width - 24);
+  const y = Math.round(box.y + 40);
+  if (info.project.name === 'desktop') {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 140, y, { steps: 8 });
+    await page.mouse.up();
+  } else {
+    const touch = await page.context().newCDPSession(page);
+    try {
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      for (const distance of [24, 56, 96, 140]) {
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - distance, y }] });
+      }
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } finally {
+      await touch.detach();
+    }
+  }
+  await expect.poll(() => scroll.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+  expect((await pinned.boundingBox()).x).toBeCloseTo(pinnedX, 0);
+  await capture(page, info, '10-transfer-scrolled');
 });
 
 test('combined stock, source transfer, duplicate rejection and removal', async ({ page }, info) => {

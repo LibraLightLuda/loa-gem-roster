@@ -572,47 +572,100 @@ function render() {
   const displayed = contributingCharacters(primaryCharacters, legacyUsed);
   byId('breakdown').hidden = !displayed.length;
   byId('totals').textContent = `· ${displayed.length}명 · 반영 보석 ${quantity(displayed.flatMap(character => character.gems))}개`;
-  byId('roster-list').replaceChildren(...displayed.map(renderCharacter));
+  const table = byId('roster-list');
+  table.replaceChildren(table.querySelector('colgroup'), table.tHead, ...displayed.map(renderCharacter));
+}
+
+function rosterGem(icon, label) {
+  const gem = document.createElement('span');
+  gem.className = 'roster-gem';
+  if (icon.tagName === 'IMG') icon.loading = 'lazy';
+  gem.append(icon, label);
+  return gem;
 }
 
 function renderCharacter(character) {
-  const row = document.createElement('div');
-  row.className = 'roster-row';
-  const heading = document.createElement('span');
+  const body = document.createElement('tbody');
+  const heading = document.createElement('th');
   heading.className = 'roster-character';
-  heading.append(document.createTextNode(character.name));
+  heading.scope = 'rowgroup';
+  heading.textContent = character.name;
   if (character.itemLevel) {
     const level = document.createElement('small');
     level.textContent = `아이템 Lv. ${character.itemLevel}`;
     heading.append(level);
   }
-  const detail = document.createElement('div');
-  detail.className = 'roster-gems';
+  if (character.excluded || character.unknown) {
+    const status = document.createElement('small');
+    status.textContent = [
+      character.excluded ? `거래 불가 제외 ${character.excluded}개` : '',
+      character.unknown ? `확인 불가 ${character.unknown}개` : '',
+    ].filter(Boolean).join(' · ');
+    heading.append(status);
+  }
+
   const groups = new Map();
   for (const gem of character.gems) {
-    const original = `${gem.type} ${gem.level}레벨`;
-    const conversion = conversionLabel(gem);
-    const key = conversion || (transferRank(gem) === 0 ? `${original} (이관 전 합성 재료)` : original);
+    const key = `${gem.type}/${gem.level}/${gem.adjustment ?? ''}`;
     const group = groups.get(key) ?? { ...gem, count: 0 };
     group.count += gem.quantity ?? 1;
     groups.set(key, group);
   }
-  for (const [key, gem] of groups) {
-    const group = document.createElement('span');
-    if (conversionLabel(gem)) group.className = 'converted-gem';
-    const image = gemIcon(gem.type, gem.level);
-    if (image.tagName === 'IMG') image.loading = 'lazy';
-    group.append(image, document.createTextNode(`${key} ×${gem.count}`));
-    detail.append(group);
+
+  heading.rowSpan = groups.size;
+  for (const gem of groups.values()) {
+    const row = body.insertRow();
+    if (body.rows.length === 1) row.append(heading);
+    const rank = transferRank(gem);
+    const conversion = conversionLabel(gem);
+    const [before, after] = conversion ? conversion.split(' → ') : [`${gem.type} ${gem.level}레벨`];
+    const originalLevel = gem.adjustment === 'bound8' ? 8 : gem.level;
+    row.insertCell().append(rosterGem(gemIcon(gem.type, originalLevel), before));
+
+    const result = row.insertCell();
+    const flow = document.createElement('span');
+    flow.className = 'roster-flow';
+    const arrow = document.createElement('span');
+    arrow.className = 'roster-arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '→';
+    flow.append(arrow);
+    if (after) flow.append(rosterGem(rankIcon(rank), after));
+    else flow.append(rank === 0 ? '이관 전 합성 재료' : '그대로 반영');
+    result.append(flow);
+
+    const count = row.insertCell();
+    count.className = 'roster-quantity';
+    count.textContent = `${formatNumber(gem.count)}개`;
   }
-  const status = [
-    character.excluded ? `거래 불가 제외 ${character.excluded}개` : '',
-    character.unknown ? `확인 불가 ${character.unknown}개` : '',
-  ].filter(Boolean).join(' · ');
-  if (status) detail.append(document.createTextNode(status));
-  row.append(heading, detail);
-  return row;
+  return body;
 }
+
+const rosterScroll = byId('roster-scroll');
+let rosterDrag;
+new ResizeObserver(() => {
+  const overflow = rosterScroll.scrollWidth > rosterScroll.clientWidth;
+  rosterScroll.toggleAttribute('data-scrollable', overflow);
+  rosterScroll.tabIndex = overflow ? 0 : -1;
+  byId('roster-scroll-help').hidden = !overflow;
+}).observe(rosterScroll);
+
+rosterScroll.addEventListener('pointerdown', event => {
+  if (event.pointerType !== 'mouse' || event.button !== 0 || !rosterScroll.hasAttribute('data-scrollable')) return;
+  event.preventDefault();
+  rosterDrag = { pointerId: event.pointerId, startX: event.clientX, startScroll: rosterScroll.scrollLeft };
+  rosterScroll.focus({ preventScroll: true });
+  rosterScroll.setPointerCapture(event.pointerId);
+  rosterScroll.classList.add('dragging');
+});
+rosterScroll.addEventListener('pointermove', event => {
+  if (event.pointerId !== rosterDrag?.pointerId) return;
+  rosterScroll.scrollLeft = rosterDrag.startScroll + rosterDrag.startX - event.clientX;
+});
+rosterScroll.addEventListener('lostpointercapture', () => {
+  rosterDrag = undefined;
+  rosterScroll.classList.remove('dragging');
+});
 
 function setBusy(busy) {
   results.setAttribute('aria-busy', String(busy));
