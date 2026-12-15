@@ -534,7 +534,7 @@ function render() {
     + (incomplete ? ' · 일부 확인' : '');
   let title = '장착 설정';
   if (filled && peak) title = `최고 ${rankLabel(slots[0])}`;
-  else if (floor) title = `최저 ${rankLabel(floor)}`;
+  else if (floor) title = slots[0] === floor ? `전부 ${rankLabel(floor)}` : `${rankLabel(floor)} 이상`;
   else if (filled) title = '장착 가능 보석';
   else if (current || entered.length) title = restricted
     ? `${rankLabel(minimum)} 이상으로 채울 수 있는 슬롯이 없어요`
