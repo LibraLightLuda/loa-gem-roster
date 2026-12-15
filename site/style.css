@@ -154,6 +154,17 @@ h1 { font-size: clamp(1.875rem, 4.2vw, 3.25rem); line-height: 1.24; letter-spaci
 .count { white-space: nowrap; font-size: clamp(1.5rem, 3.6vw, 2.25rem); font-weight: 700; line-height: 1; }
 .count span { color: var(--muted); font-size: .58em; font-weight: 500; }
 .calculation-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 0 12px; margin: 8px 0; }
+#peak-options { display: flex; gap: 16px; }
+#peak-hint { margin: 0 0 12px; color: var(--secondary); font-size: .875rem; word-break: keep-all; }
+.slot.priority { position: relative; }
+.slot.priority::before {
+  content: "";
+  position: absolute;
+  inset: 0 18% auto;
+  height: 3px;
+  background: var(--accent);
+  border-radius: 0 0 3px 3px;
+}
 .calculation-option {
   display: flex;
   align-items: center;
@@ -455,6 +466,8 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
   .target-purchase { border-top: 0; border-inline-start: 1px solid var(--line); margin-top: 0; padding-inline-start: 24px; }
 }
 @media (max-width: 620px) {
+  #peak-options { width: 100%; display: grid; grid-template-columns: 2fr 3fr; gap: 8px; }
+  #peak-options .calculation-option { flex-direction: column; align-items: stretch; gap: 4px; }
   .shell { width: calc(100% - 24px); }
   .bar { min-height: 56px; }
   .hero { grid-template-columns: minmax(0,1fr); gap: 12px; padding-block: 24px 16px; }

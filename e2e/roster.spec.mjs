@@ -221,6 +221,33 @@ test('combined stock, source transfer, duplicate rejection and removal', async (
   await expect(page.locator('#combine-impact')).toBeHidden();
 });
 
+test('limit priority to two gems and balance nine without losing slots', async ({ page }, info) => {
+  await page.locator('#manual-link').click();
+  await page.locator('#rows input').first().fill('27');
+  await page.locator('#manual-form button[type="submit"]').click();
+  const count = page.locator('#peak-count');
+  await expect(count).toBeHidden();
+  await page.locator('#peak-mode').check();
+  await expect(count).toHaveValue('11');
+  await expect(page.locator('#slots .high')).toHaveCount(3);
+  await count.selectOption('2');
+  await expect(page.locator('#peak-hint')).toContainText('나머지 9개');
+  await expect(page.locator('#slots .priority .slot-name')).toHaveText(['성휘 2레벨', '성휘 2레벨']);
+  await expect(page.locator('#slots .high:not(.priority)')).toHaveCount(3);
+  await expect(page.locator('#score-number')).toHaveText('1,160');
+  await expect(page.locator('#purchase-options')).toContainText('1,170점');
+  await expect(page.locator('#coverage')).toHaveText('11 / 11');
+  await capture(page, info, '10-peak-count');
+  await page.locator('#peak-minimum').selectOption('11');
+  await expect(page.locator('#coverage')).toHaveText('9 / 11');
+  await expect(page.locator('#peak-hint')).toContainText('나머지 7개');
+  await page.locator('#peak-mode').uncheck();
+  await expect(count).toBeHidden();
+  await expect(page.locator('#slots .priority')).toHaveCount(0);
+  await expect(page.locator('#coverage')).toHaveText('11 / 11');
+  await expect(page.locator('#score-number')).toHaveText('1,180');
+});
+
 test('invalid lookup, manual rows, calculation and reset', async ({ page }, info) => {
   await search(page, missing);
   await expect(page.locator('#message')).toHaveText(errorMessage);

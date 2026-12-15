@@ -1,4 +1,4 @@
-import { addedRanks, calculate, compareSlots, contributingCharacters, gemScore, MAX_RANK, planPurchase, planRosterTransfer, planTargetPurchase, prepareInventory, rankLabel, remainingGems, SLOT_COUNT, transferRank, valueLoadout } from './calculator.mjs?v=1.13.0';
+import { addedRanks, calculate, compareSlots, contributingCharacters, gemScore, MAX_RANK, planPurchase, planRosterTransfer, planTargetPurchase, prepareInventory, rankLabel, remainingGems, SLOT_COUNT, transferRank, valueLoadout } from './calculator.mjs?v=1.16.0';
 import { apiBase } from './api.mjs?v=1.12.0';
 
 const byId = id => document.getElementById(id);
@@ -12,6 +12,7 @@ const recentKey = 'loa-gem-roster:recent-searches';
 const validNickname = /^[\p{L}\p{N}]{1,20}$/u;
 const results = byId('results');
 const peakMode = byId('peak-mode');
+const peakCount = byId('peak-count');
 const peakMinimum = byId('peak-minimum');
 const manual = byId('manual');
 const rows = byId('rows');
@@ -418,7 +419,7 @@ function renderLeftovers(remaining, filled) {
   }));
 }
 
-function renderScore(loadout, peak, minimum, incomplete) {
+function renderScore(loadout, peak, minimum, priority, incomplete) {
   const panel = byId('primary-score');
   panel.hidden = current === demo || (!current && !entered.length);
   byId('purchase-tools').hidden = panel.hidden;
@@ -428,7 +429,7 @@ function renderScore(loadout, peak, minimum, incomplete) {
   }
 
   const { score, gems, baseline } = loadout;
-  const { floor, nextRank, plans } = planPurchase(gems, peak, minimum);
+  const { floor, nextRank, plans } = planPurchase(gems, peak, minimum, priority);
   if (!scoreLoadout || scoredRoster !== current) {
     byId('target-rank').value = Math.min(MAX_RANK, nextRank);
     byId('target-more').open = false;
@@ -439,7 +440,8 @@ function renderScore(loadout, peak, minimum, incomplete) {
   renderTargetPurchase();
   byId('score-title').textContent = baseline ? '합산 보석 점수' : current ? '내 원정대 보석 점수' : '보석 점수';
   const source = current ? `${current.name} 원정대${baseline ? ` 외 ${additionalRosters.length}개` : ''}${entered.length ? ' + 직접 입력' : ''}` : '직접 입력';
-  byId('score-scope').textContent = `${source} · ${peak ? '고점 우선' : '균등 배분'}${incomplete ? ' · 확인된 보석 기준' : ''}`;
+  const mode = !peak ? '균등 배분' : priority === SLOT_COUNT ? '고점 우선' : `고점 ${priority}개 우선`;
+  byId('score-scope').textContent = `${source} · ${mode}${incomplete ? ' · 확인된 보석 기준' : ''}`;
   byId('score-number').textContent = formatNumber(score);
   const upgrade = byId('purchase-upgrade');
   upgrade.hidden = !plans.length;
@@ -478,16 +480,18 @@ function render() {
   const peak = peakMode.checked;
   const minimum = Number(peakMinimum.value) || 1;
   const restricted = peak && peakMinimum.value !== '';
-  byId('peak-minimum-control').hidden = !peak;
+  const priority = Number(peakCount.value);
+  byId('peak-options').hidden = !peak;
+  const loadoutFor = inventory => calculate(inventory, true, peak, minimum, priority);
   const baseGems = [...primaryGems, ...entered];
   const gems = [...baseGems, ...otherGems.flat()];
-  const { floor, slots, excluded } = calculate(gems, true, peak, minimum);
+  const { floor, slots, excluded } = loadoutFor(gems);
   const { counts, legacyUsed } = prepareInventory(gems);
   const remaining = remainingGems(gems, slots);
   const score = gemScore(slots);
   let baseline;
   if (otherGems.length) {
-    const baseSlots = calculate(baseGems, true, peak, minimum).slots;
+    const baseSlots = loadoutFor(baseGems).slots;
     baseline = { slots: baseSlots, score: gemScore(baseSlots), counts: prepareInventory(baseGems).counts, remaining: remainingGems(baseGems, baseSlots) };
   }
   const changes = baseline ? compareSlots(baseline.slots, slots) : [];
@@ -497,7 +501,14 @@ function render() {
   const missing = rosters.reduce((sum, roster) => sum + roster.unavailable.length, 0);
   const partialRosters = rosters.filter(roster => !roster.rosterKnown);
   const incomplete = unknown || missing || partialRosters.length;
-  renderScore({ slots, score, remaining, gems, baseline }, peak, minimum, incomplete);
+  renderScore({ slots, score, remaining, gems, baseline }, peak, minimum, priority, incomplete);
+  const hint = byId('peak-hint');
+  hint.hidden = !peak;
+  const split = peak && priority < SLOT_COUNT;
+  const available = filled || SLOT_COUNT;
+  hint.textContent = priority < available
+    ? `앞 ${priority}개를 먼저 최대로 올리고, 나머지 ${available - priority}개는 골고루 올려요.`
+    : '채울 수 있는 칸을 모두 확보한 뒤, 앞에서부터 하나씩 최대로 올려요.';
   const scope = current ? `${current.name} · ${current.server}${selectedLevel ? ` · 아이템 Lv. ${selectedLevel}` : ''}`
     : entered.length ? '직접 입력 · 11슬롯 결과' : '11슬롯 결과';
   byId('scope').textContent = scope
@@ -515,6 +526,10 @@ function render() {
   byId('slots').replaceChildren(...slots.map((rank, index) => {
     const li = document.createElement('li');
     li.className = `slot ${rank > 10 ? 'high' : rank ? '' : 'empty'}`;
+    if (split && rank && index < priority) {
+      li.classList.add('priority');
+      li.setAttribute('aria-label', `고점 우선 · ${rankLabel(rank)}`);
+    }
     const label = document.createElement('span');
     label.className = 'slot-name';
     if (rank) {
@@ -562,7 +577,7 @@ function render() {
     const inventory = baseGems.slice();
     for (const [index, group] of otherGems.entries()) {
       inventory.push(...group);
-      const next = index === otherGems.length - 1 ? slots : calculate(inventory, true, peak, minimum).slots;
+      const next = index === otherGems.length - 1 ? slots : loadoutFor(inventory).slots;
       rosterImpacts.push({ score: gemScore(next) - gemScore(previous), changes: compareSlots(previous, next) });
       previous = next;
     }
@@ -852,6 +867,9 @@ byId('reset').addEventListener('click', () => {
   render();
 });
 peakMode.addEventListener('change', render);
+peakCount.add(new Option('전체', SLOT_COUNT));
+for (let count = 1; count < SLOT_COUNT; count++) peakCount.add(new Option(`${count}개`, count));
+peakCount.addEventListener('change', render);
 for (let rank = 1; rank <= MAX_RANK; rank++) peakMinimum.add(new Option(rankLabel(rank), rank));
 peakMinimum.addEventListener('change', render);
 byId('target-rank').addEventListener('change', renderTargetPurchase);
