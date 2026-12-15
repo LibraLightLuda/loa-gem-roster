@@ -95,6 +95,16 @@ test('roster, source gems, recent search, peak minimum, purchase targets', async
   await search(page);
   await expect(page.locator('#score-number')).toHaveText('1,090');
   await expect(page.locator('#gold-total')).toHaveText('20,339,100 G');
+  await expect(page.locator('#plan > div')).toHaveText(['광휘 10레벨×10', '광휘 9레벨×1']);
+  await expect(page.locator('#slots')).toBeHidden();
+  await page.locator('#slot-toggle').click();
+  await expect(page.locator('#slots')).toBeVisible();
+  await expect(page.locator('#slots li')).toHaveCount(11);
+  await page.locator('#slot-toggle').click();
+  await page.locator('.valuation summary').click();
+  await expect(page.locator('#gold-breakdown')).toBeVisible();
+  await expect(page.locator('#score-scope')).toContainText('균등 배분');
+  await page.locator('.valuation summary').click();
   await expect(page.locator('#recent-list button')).toHaveText(base);
   await page.locator('#breakdown > summary').click();
   await expect(page.locator('#roster-list')).toContainText('아이템 Lv. 1,790.00');
@@ -150,6 +160,8 @@ test('roster, source gems, recent search, peak minimum, purchase targets', async
 test('conversion table keeps characters in view during touch and mouse scrolling', async ({ page }, info) => {
   await expect(page.locator('#rules a')).toHaveAttribute('href', 'https://lostark.game.onstove.com/News/Notice/Views/13608');
   await search(page, transfer);
+  await expect(page.locator('#summary')).toContainText('귀속 광휘 8레벨 → 거래 가능 광휘 7레벨');
+  await expect(page.locator('#summary')).toContainText('불명 2개 제외');
   await page.locator('#breakdown > summary').click();
   const table = page.locator('#roster-list');
   await expect(table.locator('thead th')).toHaveText(['캐릭터', '이관 전', '계산 반영', '수량']);
@@ -232,6 +244,8 @@ test('limit priority to two gems and balance nine without losing slots', async (
   await expect(page.locator('#slots .high')).toHaveCount(3);
   await count.selectOption('2');
   await expect(page.locator('#peak-hint')).toContainText('나머지 9개');
+  await page.locator('#slot-toggle').click();
+  await expect(page.locator('#slots')).toBeVisible();
   await expect(page.locator('#slots .priority .slot-name')).toHaveText(['성휘 2레벨', '성휘 2레벨']);
   await expect(page.locator('#slots .high:not(.priority)')).toHaveCount(3);
   await expect(page.locator('#score-number')).toHaveText('1,160');

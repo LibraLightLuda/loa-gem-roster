@@ -13,6 +13,7 @@ const validNickname = /^[\p{L}\p{N}]{1,20}$/u;
 const results = byId('results');
 const peakMode = byId('peak-mode');
 const peakCount = byId('peak-count');
+const slotToggle = byId('slot-toggle');
 const peakMinimum = byId('peak-minimum');
 const manual = byId('manual');
 const rows = byId('rows');
@@ -144,7 +145,7 @@ function renderContribution(before, after, changes, transfers, rosterImpacts) {
   if (!before) return;
   const fromCount = before.slots.filter(Boolean).length;
   const toCount = after.slots.filter(Boolean).length;
-  byId('impact-basis').textContent = `합산 전 ${current.name} 원정대${entered.length ? ' + 직접 입력' : ''} · 두 결과에 같은 장착 조건 적용`;
+  byId('impact-basis').textContent = `${current.name} 원정대${entered.length ? ' + 직접 입력' : ''} 기준 · 동일 장착 조건`;
   renderMetric('impact-score', `${formatNumber(before.score)}점`, `${formatNumber(after.score)}점`, after.score - before.score, '점');
   renderMetric('impact-coverage', `${fromCount}/${SLOT_COUNT}`, `${toCount}/${SLOT_COUNT}`, toCount - fromCount, '칸');
   byId('impact-summary').textContent = summarizeChanges(changes);
@@ -246,10 +247,30 @@ function renderCombinedRosters() {
   }));
 }
 
-function summarizeSlots(slots) {
+function groupSlots(slots) {
   const ranks = new Map();
   for (const rank of slots.filter(Boolean)) ranks.set(rank, (ranks.get(rank) ?? 0) + 1);
-  return [...ranks].map(([rank, count]) => `${rankLabel(rank)} ×${count}`).join(' · ');
+  return [...ranks];
+}
+
+function summarizeSlots(slots) {
+  return groupSlots(slots).map(([rank, count]) => `${rankLabel(rank)} ×${count}`).join(' · ');
+}
+
+function renderPlan(slots) {
+  const plan = byId('plan');
+  const groups = groupSlots(slots);
+  plan.hidden = slotToggle.hidden = !groups.length;
+  byId('slots').hidden = !groups.length || slotToggle.getAttribute('aria-expanded') !== 'true';
+  plan.replaceChildren(...groups.map(([rank, count]) => {
+    const group = document.createElement('div');
+    const name = document.createElement('span');
+    name.textContent = rankLabel(rank);
+    const amount = document.createElement('strong');
+    amount.textContent = `×${count}`;
+    group.append(rankIcon(rank), name, amount);
+    return group;
+  }));
 }
 
 const rankIcon = rank => rank > 10 ? gemIcon('성휘', rank - 10) : gemIcon(rank ? '광휘' : '', rank);
@@ -274,13 +295,9 @@ function purchaseGem(level, quantity, types) {
   const icons = document.createElement('span');
   icons.className = 'purchase-icons';
   icons.append(...types.map(type => gemIcon(type, level)));
-  const description = document.createElement('span');
   const label = document.createElement('strong');
   label.textContent = `${level}레벨 ×${formatNumber(quantity)}`;
-  const choices = document.createElement('small');
-  choices.textContent = `${types.join('·')} 중 하나`;
-  description.append(label, choices);
-  item.append(icons, description);
+  item.append(icons, label);
   return item;
 }
 
@@ -327,8 +344,8 @@ function renderTargetPurchase() {
   const ordered = fewest ? [fewest, ...plans.filter(plan => plan !== fewest)] : [];
   renderTargetPreview(target, ready, plans.length > 0);
   byId('target-status').textContent = plans.length
-    ? '아래 구매안 중 하나면 목표를 달성해요.'
-    : `보유 보석으로 ${SLOT_COUNT}슬롯 모두 ${rankLabel(target)} 이상을 채울 수 있어요.`;
+    ? '겁화·작열 중 한 종류로 아래 한 줄만 구매하세요.'
+    : '보유 보석만으로 달성 가능해요.';
   const rows = ordered.map(plan => {
     const { level, quantity, cost } = plan;
     const row = document.createElement('li');
@@ -356,7 +373,7 @@ function renderTargetPurchase() {
   const pricing = byId('target-pricing');
   pricing.hidden = !plans.length;
   pricing.textContent = prices
-    ? `구매안별로 한 레벨씩 비교합니다. ${priceSnapshot.stale ? '마지막 저장 시세' : '레벨별 즉시구매 최저가'} 기준 추정치이며 실제 비용은 매물에 따라 달라질 수 있어요.`
+    ? `${priceSnapshot.stale ? '마지막 저장 시세' : '레벨별 즉시구매 최저가'} 기준 · 매물에 따라 변동`
     : priceRequest ? '예상 골드 확인 중…' : '현재 시세를 확인할 수 없어요.';
 }
 
@@ -384,7 +401,7 @@ function renderGold() {
   const time = new Date(priceSnapshot.checkedAt).toLocaleString('ko-KR', {
     timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
   });
-  updated.textContent = ` · ${time} 확인${priceSnapshot.stale ? ' · 마지막 저장본' : ''}`;
+  updated.textContent = `${time}${priceSnapshot.stale ? ' · 저장 시세' : ''}`;
 }
 
 function refreshGoldPrices() {
@@ -409,7 +426,7 @@ function refreshGoldPrices() {
 
 function renderLeftovers(remaining, filled) {
   byId('leftover-gems').hidden = !filled;
-  byId('leftover-empty').hidden = Boolean(remaining.length);
+  byId('leftover-list').hidden = !remaining.length;
   const count = remaining.reduce((sum, item) => sum + item.count, 0);
   byId('leftover-count').textContent = `${count.toLocaleString('ko-KR')}개`;
   byId('leftover-list').replaceChildren(...remaining.map(({ rank, count }) => {
@@ -438,7 +455,7 @@ function renderScore(loadout, peak, minimum, priority, incomplete) {
   scoreLoadout = loadout;
   renderGold();
   renderTargetPurchase();
-  byId('score-title').textContent = baseline ? '합산 보석 점수' : current ? '내 원정대 보석 점수' : '보석 점수';
+  byId('score-title').textContent = baseline ? '합산 보석 점수' : '보석 점수';
   const source = current ? `${current.name} 원정대${baseline ? ` 외 ${additionalRosters.length}개` : ''}${entered.length ? ' + 직접 입력' : ''}` : '직접 입력';
   const mode = !peak ? '균등 배분' : priority === SLOT_COUNT ? '고점 우선' : `고점 ${priority}개 우선`;
   byId('score-scope').textContent = `${source} · ${mode}${incomplete ? ' · 확인된 보석 기준' : ''}`;
@@ -453,7 +470,7 @@ function renderScore(loadout, peak, minimum, priority, incomplete) {
     upgrade.replaceChildren(purchaseRank(floor, '현재 최저'), arrow, purchaseRank(nextRank, '한 슬롯 목표'));
   }
   byId('purchase-goal').textContent = plans.length
-    ? '아래 구매안 중 하나를 선택하세요.'
+    ? '겁화·작열·광휘 중 한 종류로 아래 한 줄만 구매하세요.'
     : '11슬롯을 모두 2성휘로 채울 수 있어요.';
   byId('purchase-options').replaceChildren(...plans.map(plan => {
     const option = document.createElement('li');
@@ -507,17 +524,18 @@ function render() {
   const split = peak && priority < SLOT_COUNT;
   const available = filled || SLOT_COUNT;
   hint.textContent = priority < available
-    ? `앞 ${priority}개를 먼저 최대로 올리고, 나머지 ${available - priority}개는 골고루 올려요.`
-    : '채울 수 있는 칸을 모두 확보한 뒤, 앞에서부터 하나씩 최대로 올려요.';
+    ? `앞 ${priority}개 고점 · 나머지 ${available - priority}개 균등 배분`
+    : '장착 수 유지 · 높은 등급부터 합성';
   const scope = current ? `${current.name} · ${current.server}${selectedLevel ? ` · 아이템 Lv. ${selectedLevel}` : ''}`
-    : entered.length ? '직접 입력 · 11슬롯 결과' : '11슬롯 결과';
+    : entered.length ? '직접 입력' : '';
   byId('scope').textContent = scope
+    + (current && entered.length ? ' + 직접 입력' : '')
     + (additionalRosters.length ? ` · ${rosters.length}개 원정대 합산` : '')
     + (incomplete ? ' · 일부 확인' : '');
-  let title = '검색하면 여기에 표시돼요';
+  let title = '장착 설정';
   if (filled && peak) title = `최고 ${rankLabel(slots[0])}`;
-  else if (floor) title = `11슬롯 모두 ${rankLabel(floor)} 이상`;
-  else if (filled) title = `${filled}슬롯을 채울 수 있어요`;
+  else if (floor) title = `최저 ${rankLabel(floor)}`;
+  else if (filled) title = '장착 가능 보석';
   else if (current || entered.length) title = restricted
     ? `${rankLabel(minimum)} 이상으로 채울 수 있는 슬롯이 없어요`
     : '집계된 보석으로 채울 수 있는 슬롯이 없어요';
@@ -553,21 +571,16 @@ function render() {
     }
     return li;
   }));
-  const plan = byId('plan');
-  plan.hidden = !filled;
-  plan.textContent = summarizeSlots(slots);
+  renderPlan(slots);
 
   const notes = [];
-  if (partialRosters.length) notes.push(`${partialRosters.map(roster => roster.name).join(', ')}의 원정대 목록을 확인할 수 없어 각 검색 캐릭터만 반영했습니다.`);
-  if (missing) notes.push(`캐릭터 ${missing}명의 정보를 가져오지 못했습니다.`);
-  if (unknown) notes.push(`보석 ${unknown}개의 거래 가능 여부 또는 종류를 확인하지 못했습니다.`);
-  if (excluded) notes.push(`3레벨까지 합성할 수 없는 1~2레벨 멸화·홍염 ${excluded}개를 제외했습니다.`);
-  if (gems.some(gem => gem.adjustment === 'bound8')) notes.push('교환 대상 귀속 광휘 8레벨은 거래 가능 광휘 7레벨로 가정했습니다.');
-  if (restricted) notes.push(`최저 장착 등급 ${rankLabel(minimum)} · 충족 ${filled}/${SLOT_COUNT}슬롯. 낮은 등급 보석은 합성 재료로 사용합니다.`);
-  if (peak && floor) notes.push(`11슬롯을 채운 구성에서 가장 낮은 보석은 ${rankLabel(floor)}입니다.`);
-  else if (peak && filled) notes.push(`보유 보석으로 채울 수 있는 ${filled}슬롯을 확보한 구성입니다.`);
-  if (current !== demo) notes.push('각 닉네임의 서버에 있는 원정대 공개 장착 보석을 집계합니다. 미장착 보석은 직접 입력해 합산할 수 있어요.');
-  byId('summary').textContent = notes.join(' ');
+  if (gems.some(gem => gem.adjustment === 'bound8')) notes.push('귀속 광휘 8레벨 → 거래 가능 광휘 7레벨로 환산');
+  if (partialRosters.length) notes.push(`${partialRosters.map(roster => roster.name).join(', ')} 원정대 조회 불가 · 검색 캐릭터만 반영`);
+  if (missing) notes.push(`캐릭터 ${missing}명 조회 실패`);
+  if (unknown) notes.push(`종류·거래 여부 불명 ${unknown}개 제외`);
+  if (excluded) notes.push(`합성 불가 멸화·홍염 1~2레벨 ${excluded}개 제외`);
+  if (restricted) notes.push(`${rankLabel(minimum)} 미만은 합성 재료로만 사용`);
+  byId('summary').textContent = notes.join('\n');
   byId('summary').hidden = !notes.length;
   renderLeftovers(remaining, filled);
   const transfers = baseline ? planRosterTransfer(baseGems, otherGems, slots) : [];
@@ -586,7 +599,7 @@ function render() {
   renderCombinedRosters();
   const displayed = contributingCharacters(primaryCharacters, legacyUsed);
   byId('breakdown').hidden = !displayed.length;
-  byId('totals').textContent = `· ${displayed.length}명 · 반영 보석 ${quantity(displayed.flatMap(character => character.gems))}개`;
+  byId('totals').textContent = `${displayed.length}명 · 보석 ${quantity(displayed.flatMap(character => character.gems))}개`;
   const table = byId('roster-list');
   table.replaceChildren(table.querySelector('colgroup'), table.tHead, ...displayed.map(renderCharacter));
 }
@@ -779,7 +792,7 @@ combineForm.addEventListener('submit', async event => {
     additionalRosters.push(roster);
     if (combineName.value.trim().normalize('NFC') === name) combineName.value = '';
     render();
-    showMessage(`${roster.name} 원정대를 합산했습니다. 점수와 옮길 보석은 합산 비교에서 확인하세요.`, false, status);
+    showMessage(`${roster.name} 합산 완료`, false, status);
   } catch (error) {
     if (!request.signal.aborted) showMessage(lookupError(error), true, status);
   } finally {
@@ -865,6 +878,12 @@ byId('reset').addEventListener('click', () => {
   addRow();
   byId('manual-controls').hidden = true;
   render();
+});
+slotToggle.addEventListener('click', () => {
+  const expanded = slotToggle.getAttribute('aria-expanded') !== 'true';
+  slotToggle.setAttribute('aria-expanded', String(expanded));
+  slotToggle.textContent = expanded ? '슬롯 접기' : '슬롯별 보기';
+  byId('slots').hidden = !expanded;
 });
 peakMode.addEventListener('change', render);
 peakCount.add(new Option('전체', SLOT_COUNT));
