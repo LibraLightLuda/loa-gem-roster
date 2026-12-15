@@ -7,7 +7,7 @@
   <meta name="description" content="로스트아크 캐릭터 닉네임으로 원정대 장착 보석을 찾아 2부 이관 후의 조합, 보석 점수, 구매 계획을 확인하세요.">
   <title>내 원정대 보석으로 어디까지 채울까? · 원정대 보석실</title>
   <link rel="icon" href="./assets/loa/radiant-10.png" type="image/png">
-  <link rel="stylesheet" href="./style.css?v=1.16.1">
+  <link rel="stylesheet" href="./style.css?v=1.16.2">
 </head>
 <body>
   <header class="top"><div class="shell bar">
@@ -30,35 +30,18 @@
         <div class="quick"><button id="demo" type="button" class="text-btn">예시 보기</button><button id="manual-link" type="button" class="text-btn">보석 직접 입력</button></div>
         <nav class="recent" id="recent" aria-label="최근 검색" hidden><span>최근 검색</span><div id="recent-list" class="recent-list"></div></nav>
       </div>
-      <figure class="transfer-figure">
-        <figcaption>보석 합성 예시</figcaption>
-        <div class="transfer-diagram">
-          <div class="diagram-step">
-            <div class="diagram-jewel diagram-materials" aria-hidden="true">
-              <img src="./assets/loa/radiant-10.png" alt="" width="64" height="64">
-              <img src="./assets/loa/radiant-10.png" alt="" width="64" height="64">
-              <img src="./assets/loa/radiant-10.png" alt="" width="64" height="64">
-            </div>
-            <span>광휘 10레벨 <b>×3</b></span>
-          </div>
-          <span class="diagram-arrow" aria-hidden="true">→</span>
-          <div class="diagram-step">
-            <div class="diagram-jewel diagram-star" aria-hidden="true">✦</div>
-            <span>성휘 1레벨 <b>×1</b></span>
-          </div>
-        </div>
-      </figure>
     </section>
 
     <section class="results" id="results" aria-labelledby="result-title" aria-busy="false">
       <div class="loadout">
         <div class="result-head">
-          <div><p id="scope" class="eyebrow"></p><h2 id="result-title" tabindex="-1">장착 설정</h2></div>
+          <div><p id="scope" class="eyebrow"></p><h2 id="result-title" tabindex="-1">보석 장착판</h2></div>
           <p id="coverage" class="count" aria-label="장착 슬롯">0 <span>/ 11</span></p>
         </div>
+        <ol id="slots" class="slots" aria-label="추천 보석 11슬롯"></ol>
+        <div id="plan" class="plan" aria-live="polite" aria-atomic="true" hidden></div>
         <div class="calculation-controls">
           <label class="calculation-option"><input id="peak-mode" type="checkbox" role="switch" autocomplete="off"> 고점 우선</label>
-          <button id="slot-toggle" class="text-btn" type="button" aria-expanded="false" aria-controls="slots" hidden>슬롯별 보기</button>
           <div id="peak-options" hidden>
             <label class="calculation-option">
               고점 보석 수 <select id="peak-count" aria-describedby="peak-hint" autocomplete="off"></select>
@@ -69,8 +52,6 @@
           </div>
         </div>
         <p id="peak-hint" hidden></p>
-        <div id="plan" class="plan" aria-live="polite" aria-atomic="true" hidden></div>
-        <ol id="slots" class="slots" aria-label="추천 보석 11슬롯" hidden></ol>
         <p id="summary" class="summary" hidden></p>
       </div>
       <section id="primary-score" class="primary-score" aria-labelledby="score-title" hidden>
@@ -217,6 +198,24 @@
     </details>
 
     <section class="rules" id="rules" aria-labelledby="rules-title">
+      <figure class="transfer-figure">
+        <figcaption>보석 합성 예시</figcaption>
+        <div class="transfer-diagram">
+          <div class="diagram-step">
+            <div class="diagram-jewel diagram-materials" aria-hidden="true">
+              <img src="./assets/loa/radiant-10.png" alt="" width="64" height="64">
+              <img src="./assets/loa/radiant-10.png" alt="" width="64" height="64">
+              <img src="./assets/loa/radiant-10.png" alt="" width="64" height="64">
+            </div>
+            <span>광휘 10레벨 <b>×3</b></span>
+          </div>
+          <span class="diagram-arrow" aria-hidden="true">→</span>
+          <div class="diagram-step">
+            <div class="diagram-jewel diagram-star" aria-hidden="true">✦</div>
+            <span>성휘 1레벨 <b>×1</b></span>
+          </div>
+        </div>
+      </figure>
       <a class="rules-notice" href="https://lostark.game.onstove.com/News/Notice/Views/13608" target="_blank" rel="noopener">
         <h2 id="rules-title">2부 변환 규칙</h2>
         <span>공식 공지 보기 <span aria-hidden="true">↗</span></span>
@@ -230,7 +229,7 @@
       <span>오늘 <b data-today></b></span><span>누적 <b data-total></b></span>
     </span>
   </footer>
-  <script src="./app.mjs?v=1.16.1" type="module"></script>
+  <script src="./app.mjs?v=1.16.2" type="module"></script>
   <script src="./visitor-counter.mjs?v=1.12.0" type="module"></script>
 </body>
 </html>

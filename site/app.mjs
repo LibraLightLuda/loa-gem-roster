@@ -13,7 +13,6 @@ const validNickname = /^[\p{L}\p{N}]{1,20}$/u;
 const results = byId('results');
 const peakMode = byId('peak-mode');
 const peakCount = byId('peak-count');
-const slotToggle = byId('slot-toggle');
 const peakMinimum = byId('peak-minimum');
 const manual = byId('manual');
 const rows = byId('rows');
@@ -95,8 +94,10 @@ function showMessage(text = '', problem = false, target = message) {
 function focusResult() {
   const title = byId('result-title');
   title.focus({ preventScroll: true });
-  const { top, bottom } = title.getBoundingClientRect();
-  if (top < 0 || bottom > window.innerHeight * 0.7) title.scrollIntoView({ block: 'start' });
+  const board = byId('slots');
+  if (title.getBoundingClientRect().top < 0 || board.getBoundingClientRect().bottom > window.innerHeight) {
+    title.scrollIntoView({ block: 'start' });
+  }
 }
 
 function conversionLabel(gem) {
@@ -260,15 +261,14 @@ function summarizeSlots(slots) {
 function renderPlan(slots) {
   const plan = byId('plan');
   const groups = groupSlots(slots);
-  plan.hidden = slotToggle.hidden = !groups.length;
-  byId('slots').hidden = !groups.length || slotToggle.getAttribute('aria-expanded') !== 'true';
+  plan.hidden = !groups.length;
   plan.replaceChildren(...groups.map(([rank, count]) => {
     const group = document.createElement('div');
     const name = document.createElement('span');
     name.textContent = rankLabel(rank);
     const amount = document.createElement('strong');
     amount.textContent = `×${count}`;
-    group.append(rankIcon(rank), name, amount);
+    group.append(name, amount);
     return group;
   }));
 }
@@ -532,7 +532,7 @@ function render() {
     + (current && entered.length ? ' + 직접 입력' : '')
     + (additionalRosters.length ? ` · ${rosters.length}개 원정대 합산` : '')
     + (incomplete ? ' · 일부 확인' : '');
-  let title = '장착 설정';
+  let title = '보석 장착판';
   if (filled && peak) title = `최고 ${rankLabel(slots[0])}`;
   else if (floor) title = slots[0] === floor ? `전부 ${rankLabel(floor)}` : `${rankLabel(floor)} 이상`;
   else if (filled) title = '장착 가능 보석';
@@ -557,7 +557,8 @@ function render() {
       tier.textContent = level;
       label.append(type, ' ', tier);
     } else {
-      label.textContent = rankLabel(rank);
+      label.textContent = String(index + 1).padStart(2, '0');
+      li.setAttribute('aria-label', `${index + 1}번 빈 슬롯`);
     }
     li.append(rankIcon(rank), label);
     const change = slotChanges.get(index);
@@ -878,12 +879,6 @@ byId('reset').addEventListener('click', () => {
   addRow();
   byId('manual-controls').hidden = true;
   render();
-});
-slotToggle.addEventListener('click', () => {
-  const expanded = slotToggle.getAttribute('aria-expanded') !== 'true';
-  slotToggle.setAttribute('aria-expanded', String(expanded));
-  slotToggle.textContent = expanded ? '슬롯 접기' : '슬롯별 보기';
-  byId('slots').hidden = !expanded;
 });
 peakMode.addEventListener('change', render);
 peakCount.add(new Option('전체', SLOT_COUNT));
