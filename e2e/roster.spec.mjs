@@ -53,6 +53,14 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(async ({ page }) => expect(runtimeErrors.get(page)).toEqual([]));
 
 async function capture(page, info, name) {
+  const board = page.locator('#slots');
+  await expect(board.locator('.slot:visible')).toHaveCount(11);
+  const rows = await board.evaluate(list => {
+    const counts = new Map();
+    for (const slot of list.children) counts.set(slot.offsetTop, (counts.get(slot.offsetTop) || 0) + 1);
+    return [...counts.values()];
+  });
+  expect(rows).toEqual(page.viewportSize().width > 920 ? [11] : [6, 5]);
   const overflow = await page.evaluate(() => [
     document.documentElement,
     ...document.querySelectorAll('.slot, .impact-metrics td, .impact-gold > span, .purchase-preview, .purchase-option, .target-options li, .manual-row'),
@@ -60,7 +68,7 @@ async function capture(page, info, name) {
     .map(element => element.className || element.tagName));
   expect(overflow, `${name} horizontal overflow`).toEqual([]);
   const dir = process.env.UI_EVIDENCE_DIR;
-  if (!dir || (info.project.name === 'compact' && name !== '07-manual')) return;
+  if (!dir) return;
   await mkdir(dir, { recursive: true });
   await page.screenshot({ path: join(dir, `${info.project.name}-${name}.png`), fullPage: true, animations: 'disabled' });
 }
@@ -83,6 +91,8 @@ test('initial screen and example loadout', async ({ page }, info) => {
   });
   expect(koreanFontLoaded).toBe(true);
   await expect(page.locator('#coverage')).toHaveText('0 / 11');
+  await expect(page.locator('#slots .empty')).toHaveCount(11);
+  await expect(page.locator('#slots')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('#primary-score')).toBeHidden();
   await capture(page, info, '01-home');
   await page.locator('#demo').click();
@@ -96,11 +106,8 @@ test('roster, source gems, recent search, peak minimum, purchase targets', async
   await expect(page.locator('#score-number')).toHaveText('1,090');
   await expect(page.locator('#gold-total')).toHaveText('20,339,100 G');
   await expect(page.locator('#plan > div')).toHaveText(['광휘 10레벨×10', '광휘 9레벨×1']);
-  await expect(page.locator('#slots')).toBeHidden();
-  await page.locator('#slot-toggle').click();
-  await expect(page.locator('#slots')).toBeVisible();
-  await expect(page.locator('#slots li')).toHaveCount(11);
-  await page.locator('#slot-toggle').click();
+  await expect(page.locator('#slots')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#slots .slot-rank:visible')).toHaveCount(11);
   await page.locator('.valuation summary').click();
   await expect(page.locator('#gold-breakdown')).toBeVisible();
   await expect(page.locator('#score-scope')).toContainText('균등 배분');
@@ -244,7 +251,6 @@ test('limit priority to two gems and balance nine without losing slots', async (
   await expect(page.locator('#slots .high')).toHaveCount(3);
   await count.selectOption('2');
   await expect(page.locator('#peak-hint')).toContainText('나머지 9개');
-  await page.locator('#slot-toggle').click();
   await expect(page.locator('#slots')).toBeVisible();
   await expect(page.locator('#slots .priority .slot-name')).toHaveText(['성휘 2레벨', '성휘 2레벨']);
   await expect(page.locator('#slots .high:not(.priority)')).toHaveCount(3);
@@ -288,6 +294,7 @@ test('invalid lookup, manual rows, calculation and reset', async ({ page }, info
   await capture(page, info, '07-manual');
   await page.locator('#reset').click();
   await expect(page.locator('#coverage')).toHaveText('0 / 11');
+  await expect(page.locator('#slots .empty:visible')).toHaveCount(11);
 });
 
 test('keyboard result focus and price failure preserve a usable loadout', async ({ page }, info) => {
