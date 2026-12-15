@@ -17,6 +17,30 @@ test('11자리를 먼저 확보한 뒤 높은 슬롯부터 최대화', () => {
   assert.deepEqual(calculate([{ type: '작열', level: 10, quantity: 17 }], true, true).slots, [12, ...Array(10).fill(10)]);
 });
 
+test('고점 두 자리 이후 나머지 아홉 자리는 낮은 등급부터 균등하게 올림', () => {
+  const gems = [{ type: '겁화', level: 10, quantity: 27 }];
+  const result = calculate(gems, true, true, 1, 2);
+  assert.deepEqual(result.slots, [12, 12, 11, 11, 11, ...Array(6).fill(10)]);
+  assert.deepEqual(remainingGems(gems, result.slots), []);
+  assert.deepEqual(calculate(gems, true, true, 1, 11), calculate(gems, true, true));
+  assert.deepEqual(calculate(gems, true, false, 10, 2), calculate(gems));
+  const purchase = planPurchase(gems, true, 1, 2);
+  assert.deepEqual(purchase.slots, result.slots);
+  for (const plan of purchase.plans) {
+    assert.deepEqual(plan.slots, [12, 12, ...Array(4).fill(11), ...Array(5).fill(10)]);
+    assert.equal(plan.gain, 10);
+  }
+});
+
+test('고점 수량을 늘려도 장착 가능한 자리를 합성에 쓰지 않음', () => {
+  const gems = quantity => [{ type: '광휘', level: 10, quantity }];
+  assert.deepEqual(calculate(gems(11), true, true, 1, 2).slots, Array(11).fill(10));
+  assert.deepEqual(calculate(gems(20), true, true, 1, 2).slots, [12, 11, 11, ...Array(8).fill(10)]);
+  assert.deepEqual(calculate(gems(9), true, true, 1, 2).slots, [...Array(9).fill(10), 0, 0]);
+  assert.deepEqual(calculate(gems(8), true, true, 11, 3).slots, [11, 11, ...Array(9).fill(0)]);
+  for (const count of [0, 1.5, 12]) assert.throws(() => calculate(gems(11), true, true, 1, count), RangeError);
+});
+
 test('고점 우선의 최저 등급은 합성으로 충족 가능한 슬롯만 채움', () => {
   const gems = [{ type: '광휘', level: 8, quantity: 13 }, { type: '광휘', level: 9 }];
   assert.deepEqual(calculate(gems, true, true, 8), calculate(gems, true, true));
