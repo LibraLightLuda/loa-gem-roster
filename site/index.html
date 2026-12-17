@@ -7,7 +7,7 @@
   <meta name="description" content="로스트아크 캐릭터 닉네임으로 원정대 장착 보석을 찾아 2부 이관 후의 조합, 보석 점수, 구매 계획을 확인하세요.">
   <title>내 원정대 보석으로 어디까지 채울까? · 원정대 보석실</title>
   <link rel="icon" href="./assets/loa/radiant-10.png" type="image/png">
-  <link rel="stylesheet" href="./style.css?v=1.18.0">
+  <link rel="stylesheet" href="./style.css?v=1.19.0">
   <link rel="stylesheet" href="./charts.css?v=1.18.1">
 </head>
 <body>
@@ -49,6 +49,7 @@
         <div id="plan" class="plan" aria-live="polite" aria-atomic="true" hidden></div>
         <div class="calculation-controls">
           <label class="calculation-option"><input id="peak-mode" type="checkbox" role="switch" autocomplete="off"> 고점 우선</label>
+          <button type="button" class="save-image" id="save-calculator" title="계산 결과와 펼친 항목을 PNG로 저장" hidden>이미지 저장</button>
           <div id="peak-options" hidden>
             <label class="calculation-option">
               고점 보석 수 <select id="peak-count" aria-describedby="peak-hint" autocomplete="off"></select>
@@ -58,6 +59,7 @@
             </label>
           </div>
         </div>
+        <p id="calculator-save-status" class="save-status" role="status"></p>
         <p id="peak-hint" hidden></p>
         <p id="summary" class="summary" hidden></p>
       </div>
@@ -228,8 +230,10 @@
       <div id="compare-result" hidden>
         <div class="chart-heading">
           <h3>보유 보석 대결</h3>
+          <button type="button" class="save-image" id="save-compare" title="현재 표시 기준으로 비교 결과를 PNG로 저장">이미지 저장</button>
           <select id="compare-mode" aria-label="비교 표시 기준"></select>
         </div>
+        <p id="compare-save-status" class="save-status" role="status"></p>
         <div id="compare-charts"></div>
       </div>
     </section>
@@ -265,7 +269,7 @@
       <span>오늘 <b data-today></b></span><span>누적 <b data-total></b></span>
     </span>
   </footer>
-  <script src="./app.mjs?v=1.18.1" type="module"></script>
+  <script src="./app.mjs?v=1.19.0" type="module"></script>
   <script src="./visitor-counter.mjs?v=1.12.0" type="module"></script>
   <script type="module" src="./apphub-visits.js"></script>
 </body>

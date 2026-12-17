@@ -608,6 +608,7 @@ function render() {
   const incomplete = unknown || missing || partialRosters.length;
   inventoryGems = gems;
   byId('inventory').hidden = !current && !entered.length;
+  byId('save-calculator').hidden = byId('inventory').hidden;
   byId('inventory-owner').textContent = [
     current?.name, otherGems.length && `외 ${otherGems.length}개 원정대 합산`,
     entered.length && '직접 입력', incomplete && '일부 확인',
@@ -1073,6 +1074,33 @@ peakMinimum.addEventListener('change', render);
 byId('target-rank').addEventListener('change', renderTargetPurchase);
 setupMode(byId('inventory-mode'), renderInventoryChart);
 setupMode(byId('compare-mode'), renderComparison);
+for (const view of ['calculator', 'compare']) {
+  const button = byId(`save-${view}`);
+  const status = byId(`${view}-save-status`);
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    button.textContent = '저장 중…';
+    status.textContent = '';
+    const calculator = view === 'calculator';
+    const source = calculator ? inventoryGems : comparedRosters;
+    try {
+      const [{ saveResult }] = await Promise.all([import('./save-result.mjs?v=1.19.0'), priceRequest]);
+      if (source !== (calculator ? inventoryGems : comparedRosters)) {
+        status.textContent = '결과가 바뀌었어요. 다시 저장해 주세요.';
+        return;
+      }
+      const result = byId(calculator ? 'results' : 'compare-result');
+      const names = calculator ? current?.name || '직접입력' : comparedRosters.map(r => r.name).join('_');
+      await saveResult(result, calculator ? '보석 계산기' : '원정대 비교', names);
+    } catch (error) {
+      console.error(error);
+      status.textContent = '이미지를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
+    } finally {
+      button.disabled = false;
+      button.textContent = '이미지 저장';
+    }
+  });
+}
 byId('inventory').addEventListener('toggle', renderInventoryChart);
 window.addEventListener('hashchange', selectView);
 selectView();
