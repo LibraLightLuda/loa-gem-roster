@@ -3,6 +3,17 @@ const minute = 60000;
 
 export function parseGemPrices(html) {
   const levels = Array.from({ length: 11 }, () => new Map());
+  // The market now embeds the visible gem quotes in the page's serialized data.
+  const quotes = html.replaceAll('\\"', '"').match(/"gemPrices":\{"quotes":(\[[^\]]*\])/);
+  if (quotes) {
+    for (const { key, buyPrice } of JSON.parse(quotes[1])) {
+      const match = /^gem:(hellfire|blaze)-(10|[1-9])$/.exec(key);
+      if (!match || !Number.isSafeInteger(buyPrice) || buyPrice <= 0) continue;
+      const [, type, level] = match;
+      levels[Number(level)].set(type, buyPrice);
+    }
+    return minimumPrices(levels);
+  }
   const rows = html.matchAll(/<button\b[^>]*\btitle="(10|[1-9])레벨 (겁화|작열)의 보석 일별 시세 차트 펼치기"[^>]*>([\s\S]*?)<\/button>/g);
   for (const [, level, type, row] of rows) {
     const match = row.match(/title="현재 즉시구매 최저가">([\d,]+)/);
@@ -12,6 +23,10 @@ export function parseGemPrices(html) {
       prices.set(type, Math.min(price, prices.get(type) ?? Infinity));
     }
   }
+  return minimumPrices(levels);
+}
+
+function minimumPrices(levels) {
   if (levels.slice(1).some(prices => prices.size !== 2)) throw new Error('Incomplete 4-tier gem prices');
   return levels.map((prices, index) => index ? Math.min(...prices.values()) : 0);
 }

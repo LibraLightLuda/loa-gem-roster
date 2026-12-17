@@ -17,6 +17,18 @@ test('4티어 겁화·작열 양쪽의 레벨별 최저가 중 작은 금액을 
   assert.throws(() => parseGemPrices(html.replace('10레벨 작열', '10레벨 홍염')));
 });
 
+test('공개 보석 시세 데이터에서 현재 구매가만 사용하고 시세 누락 시 저장본을 보호한다', () => {
+  const quotes = Array.from({ length: 10 }, (_, index) => [
+    { key: 'gem:hellfire-' + (index + 1), buyPrice: 2000 + index, previousPrice: 1 },
+    { key: 'gem:blaze-' + (index + 1), buyPrice: 2008 - index, previousPrice: 2 },
+  ]).flat();
+  const html = () => JSON.stringify(JSON.stringify({ gemPrices: { quotes } }));
+  assert.equal(parseGemPrices(html())[1], 2000);
+  assert.equal(parseGemPrices(html())[10], 1999);
+  quotes[1].buyPrice = null;
+  assert.throws(() => parseGemPrices(html()), /Incomplete/);
+});
+
 test('공유 캐시는 60초 동안 동시 요청을 합치고 실패 시 마지막 저장본을 반환', async () => {
   const db = localDatabase();
   let calls = 0;
