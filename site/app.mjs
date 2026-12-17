@@ -1,5 +1,6 @@
 import { addedRanks, calculate, compareSlots, contributingCharacters, gemScore, MAX_RANK, planPurchase, planRosterAllocation, planTargetPurchase, prepareInventory, rankLabel, remainingGems, SLOT_COUNT, transferRank, valueLoadout } from './calculator.mjs?v=1.18.0';
-import { drawInventory, drawComparison, setupMode } from './charts.mjs?v=1.18.0';
+import { drawInventory, drawComparison, setupMode } from './charts.mjs?v=1.18.1';
+import { formatTens, radiantUnits } from './inventory.mjs?v=1.18.1';
 import { gemIcon } from './gem-icon.mjs?v=1.18.0';
 import { apiBase } from './api.mjs?v=1.12.0';
 
@@ -611,7 +612,7 @@ function render() {
     current?.name, otherGems.length && `외 ${otherGems.length}개 원정대 합산`,
     entered.length && '직접 입력', incomplete && '일부 확인',
   ].filter(Boolean).join(' · ');
-  byId('inventory-count').textContent = `합성 전 ${formatNumber(quantity(gems))}개`;
+  byId('inventory-count').textContent = `10광휘 ×${formatTens(radiantUnits(counts))}`;
   renderInventoryChart();
   renderScore({ slots, score, remaining, gems, baseline }, peak, minimum, priority, incomplete);
   const hint = byId('peak-hint');

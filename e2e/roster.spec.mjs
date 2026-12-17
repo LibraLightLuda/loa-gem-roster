@@ -89,18 +89,23 @@ async function combine(page, name) {
 
 test('inventory charts and independent A/B comparison by type and conversion', async ({ page }, info) => {
   await search(page, allocationBase);
+  await expect(page.locator('#inventory-count')).toHaveText('10광휘 ×10.44');
   await page.locator('#inventory summary').click();
+  await expect(page.locator('.ten-total')).toContainText('10.44개');
   await expect(page.locator('.donut')).toContainText('12개');
   await expect(page.locator('.chart-legend')).toContainText('겁화11개');
   await expect(page.locator('.inventory-value')).toContainText('20,557,800 G');
   await capture(page, info, '12-inventory');
   await page.selectOption('#inventory-mode', '작열');
+  await expect(page.locator('.ten-total')).toContainText('0.11개');
   await expect(page.locator('.donut')).toContainText('1개');
   await page.click('#compare-link');
   await expect(page.locator('#compare-a')).toHaveValue(allocationBase);
   await page.fill('#compare-b', allocationDonor);
   await page.click('#compare-form button');
   await expect(page.locator('#compare-charts')).toContainText('A +6개');
+  await expect(page.locator('.ten-row')).toContainText('A +9.56개');
+  await expect(page.locator('.ten-row .duel-cell').last()).toContainText('0.89개');
   await expect(page.locator('.gold-row')).toContainText('A +18,808,200 G');
   await expect(page.locator('.duel-row').filter({ hasText: '8레벨' })).toContainText('B +4개');
   await expect(page.locator('.duel-row').filter({ hasText: '작열' })).toContainText('동일');
@@ -111,6 +116,7 @@ test('inventory charts and independent A/B comparison by type and conversion', a
   await page.selectOption('#compare-mode', '겁화');
   await expect(page.locator('.gold-row')).toContainText('20,339,100 G');
   await page.selectOption('#compare-mode', 'converted');
+  await expect(page.locator('.ten-row')).toContainText('A +9.56개');
   await expect(page.locator('#compare-charts')).toContainText('광휘 10레벨');
   await page.click('#calculator-link');
   await expect(page.locator('#score-number')).toHaveText('1,090');
@@ -130,6 +136,7 @@ test('comparison handles missing prices, partial rosters, legacy materials and b
   await page.fill('#compare-b', added);
   await page.click('#compare-form button');
   await expect(page.locator('.gold-row')).toContainText('시세 미확인');
+  await expect(page.locator('.ten-row')).toContainText('10광휘 환산');
   await expect(page.locator('.roster-caption').first()).toContainText('미확인 2개 제외');
   await expect(page.locator('#compare-charts')).toContainText('귀속 광휘 8레벨');
   await page.selectOption('#compare-mode', '광휘');

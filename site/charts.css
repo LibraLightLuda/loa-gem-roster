@@ -10,7 +10,8 @@
 }
 .view-tabs a[aria-current="page"] { color: var(--accent-hover); border-color: var(--button); }
 .view-tabs a:hover { color: var(--ink); }
-#inventory-count { font-size: .85rem; font-weight: 500; letter-spacing: normal; color: var(--muted); }
+#inventory-count { font-size: .9rem; font-weight: 700; letter-spacing: normal; color: var(--accent); }
+#inventory[open] #inventory-count { display: none; }
 .chart-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
 .chart-heading p, #compare-guide { font-size: .875rem; color: var(--secondary); }
 .chart-heading select {
@@ -23,7 +24,7 @@
   font: inherit;
   font-size: .9375rem;
 }
-.inventory-body { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.inventory-body { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px; }
 .inventory-body h3, #compare-view h3 { font-size: 1.125rem; letter-spacing: -.02em; }
 .composition { display: flex; align-items: center; gap: 24px; margin-top: 16px; }
 .donut {
@@ -63,8 +64,11 @@
 .single-bar:first-of-type { margin-top: 12px; }
 .bar-track { display: flex; width: 100%; height: 10px; background: var(--tint); border-radius: 3px; }
 .bar-track i { background: var(--bar, var(--button)); border-radius: inherit; }
-.inventory-value { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--line); margin: 20px 0 4px; padding-top: 12px; }
-.inventory-value strong { color: var(--gold); font-size: 1.2rem; }
+.inventory-value { display: flex; align-items: center; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; }
+.ten-total { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 700; }
+.ten-total .gem-icon, .ten-row .gem-icon { width: 34px; height: 34px; }
+.ten-total strong { color: var(--accent-hover); font-size: clamp(1.5rem, 3vw, 2rem); }
+.ten-gold { color: var(--gold); font-size: 1.125rem; }
 .chart-note { font-size: .8125rem; color: var(--muted); margin-block: 8px; }
 #compare-view { max-width: 920px; margin-inline: auto; padding-top: 28px; overflow-wrap: anywhere; }
 #compare-title { font-size: clamp(1.6rem, 4vw, 2.1rem); margin-bottom: 16px; }
@@ -94,6 +98,10 @@
 .duel-cell .bar-track { margin-top: 5px; }
 .duel-cell:first-child .bar-track { justify-content: flex-end; }
 .gold-row strong { color: var(--gold); }
+.ten-row .duel-cell { font-size: clamp(1.125rem, 3.2vw, 1.75rem); }
+.ten-row .bar-track { height: 14px; }
+.ten-row .duel-cell:first-child { color: #b8a3ff; }
+.ten-row .duel-cell:last-child { color: #6ad9ff; }
 #compare-charts h3 { margin-top: 20px; border-top: 1px solid var(--line); padding: 18px 0 6px; }
 @media (max-width: 920px) {
   .inventory-body { grid-template-columns: 1fr; gap: 20px; }
@@ -124,6 +132,7 @@
   .gold-row .duel-cell:last-child { text-align: right; }
 }
 @media (max-width: 369px) {
+  .ten-row .duel-cell { font-size: .98rem; }
   .chart-legend li { font-size: .75rem; grid-template-columns: 8px 1fr auto 2.75rem; }
   .legend-label { gap: 3px; }
   .legend-label .gem-icon { width: 18px; height: 18px; }
