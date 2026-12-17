@@ -7,7 +7,7 @@
   <meta name="description" content="로스트아크 캐릭터 닉네임으로 원정대 장착 보석을 찾아 2부 이관 후의 조합, 보석 점수, 구매 계획을 확인하세요.">
   <title>내 원정대 보석으로 어디까지 채울까? · 원정대 보석실</title>
   <link rel="icon" href="./assets/loa/radiant-10.png" type="image/png">
-  <link rel="stylesheet" href="./style.css?v=1.16.2">
+  <link rel="stylesheet" href="./style.css?v=1.17.0">
 </head>
 <body>
   <header class="top"><div class="shell bar">
@@ -27,7 +27,8 @@
           <button type="submit">원정대 검색</button>
         </form>
         <p id="message" class="message" role="status" aria-live="polite" hidden></p>
-        <div class="quick"><button id="demo" type="button" class="text-btn">예시 보기</button><button id="manual-link" type="button" class="text-btn">보석 직접 입력</button></div>
+        <div class="quick"><button id="demo" type="button" class="text-btn">예시 보기</button><button id="manual-link" type="button" class="text-btn">보석 직접 입력</button><button id="favorite-current" type="button" class="text-btn favorite-button" hidden>☆ 즐겨찾기</button></div>
+        <nav class="recent favorites" id="favorites" aria-label="즐겨찾기" hidden><span>★ 즐겨찾기</span><div id="favorite-list" class="recent-list"></div></nav>
         <nav class="recent" id="recent" aria-label="최근 검색" hidden><span>최근 검색</span><div id="recent-list" class="recent-list"></div></nav>
       </div>
     </section>
@@ -74,7 +75,7 @@
         </details>
       </section>
       <section id="leftover-gems" class="leftover-gems" aria-labelledby="leftover-title" hidden>
-        <h3 id="leftover-title">남은 보석 <span id="leftover-count"></span></h3>
+        <h3 id="leftover-title"><span id="leftover-label">남은 보석</span> <span id="leftover-count"></span></h3>
         <ul id="leftover-list"></ul>
       </section>
       <details id="combine" class="combine disclosure" hidden>
@@ -85,6 +86,7 @@
           <input id="combine-name" name="name" type="search" inputmode="search" maxlength="20" autocomplete="off" placeholder="추가 캐릭터 닉네임 입력" required spellcheck="false">
           <button type="submit">합산하기</button>
         </form>
+        <label id="combine-favorites" class="combine-favorites" hidden>★ 즐겨찾기 <select id="combine-favorite"><option value="">닉네임 선택</option></select></label>
         <p id="combine-status" role="status" hidden></p>
         <a id="combine-link" href="#impact-title" hidden>비교·이동 수량 보기 ↓</a>
         <ul id="combined-rosters" hidden></ul>
@@ -110,12 +112,12 @@
           <ul id="impact-changes"></ul>
         </div>
         <div class="impact-row transfer-plan">
-          <h4>옮길 보석 <span id="transfer-total"></span></h4>
+          <h4>보석 이동 계획 <span id="transfer-total"></span></h4>
           <ul id="impact-roster-list" class="transfer-rosters"></ul>
-          <p class="summary">장착에 필요한 수량만 표시해요. 골드와 구매 계획은 합산한 전체 보석 기준입니다.</p>
+          <p class="summary">남겨둘 보석은 합성 전 수량이에요. 골드와 구매 계획은 합산 전체 기준입니다.</p>
         </div>
         <details class="impact-row">
-          <summary>전체 이관 보석과 잔여 비교</summary>
+          <summary>전체를 옮겼을 때 잔여 비교</summary>
           <p><b>이관 후 늘어난 보석</b> <span id="impact-gems"></span></p>
           <p><b>합산 전 → 합산 후 잔여</b> <span id="impact-spares"></span></p>
         </details>
@@ -229,7 +231,7 @@
       <span>오늘 <b data-today></b></span><span>누적 <b data-total></b></span>
     </span>
   </footer>
-  <script src="./app.mjs?v=1.16.2" type="module"></script>
+  <script src="./app.mjs?v=1.17.0" type="module"></script>
   <script src="./visitor-counter.mjs?v=1.12.0" type="module"></script>
   <script type="module" src="./apphub-visits.js"></script>
 </body>

@@ -115,6 +115,15 @@ h1 { font-size: clamp(1.875rem, 4.2vw, 3.25rem); line-height: 1.24; letter-spaci
 .recent-list button { flex: none; white-space: nowrap; }
 .recent-list button:focus-visible { outline-offset: -2px; }
 .recent-list button:hover { border-color: var(--control-line); }
+.favorites > span, .favorite-button[aria-pressed="true"] { color: var(--gold); }
+.favorite-chip { display: inline-flex; flex: none; align-items: center; }
+.favorite-chip > button:first-child { color: var(--ink); }
+.favorite-chip > button:last-child { color: var(--muted); min-width: 32px; padding-inline: 4px; }
+#favorite-current { margin-left: auto; text-decoration: none; }
+.roster-actions { display: flex; flex: none; align-items: center; }
+.roster-actions .favorite-button { min-width: 44px; font-size: 1.125rem; }
+.combine-favorites { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: .875rem; color: var(--gold); }
+.combine-favorites select { min-height: 44px; min-width: 0; max-width: 100%; padding: 4px 8px; background: var(--tint); color: var(--ink); border: 1px solid var(--control-line); border-radius: var(--radius); }
 
 .transfer-figure {
   display: grid;
@@ -315,6 +324,14 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 .transfer-gems, #impact-changes, #leftover-list { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 4px; }
 .transfer-gems li, #impact-changes li, #leftover-list li { display: flex; align-items: center; gap: 4px; max-width: 100%; }
 .transfer-gems small { display: block; color: var(--muted); }
+.transfer-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+.transfer-split > div { min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); }
+.transfer-split h5 { margin: 0; font-size: .875rem; font-weight: 700; }
+.transfer-move h5 { color: var(--gain); }
+.transfer-keep h5 { color: var(--secondary); }
+.transfer-split .transfer-gems { flex-direction: column; gap: 8px; }
+.transfer-split .transfer-gems li { align-items: flex-start; }
+.transfer-split .transfer-gems .gem-icon { margin-top: 2px; }
 .leftover-gems { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; border-bottom: 1px solid var(--line); padding-block: 12px; }
 .leftover-gems h3 { font-size: .875rem; color: var(--secondary); font-weight: 500; }
 #leftover-count { color: var(--muted); font-size: .84rem; margin-inline-start: 4px; }
@@ -472,6 +489,11 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
   .target-purchase { border-top: 0; border-inline-start: 1px solid var(--line); margin-top: 0; padding-inline-start: 24px; }
 }
 @media (max-width: 620px) {
+  .transfer-split { gap: 6px; }
+  .transfer-split > div { padding: 8px; }
+  .transfer-split .transfer-gems { font-size: .8125rem; }
+  .transfer-split .transfer-gems li { gap: 4px; word-break: keep-all; }
+  .transfer-split .transfer-gems .gem-icon { width: 20px; height: 20px; }
   #peak-options { width: 100%; display: grid; grid-template-columns: 2fr 3fr; gap: 8px; margin-bottom: 8px; }
   #peak-options .calculation-option { flex-direction: column; align-items: stretch; gap: 4px; }
   .shell { width: calc(100% - 24px); }
@@ -505,6 +527,7 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
   .roster-character-col { width: 7.5rem; }
 }
 @media (max-width: 369px) {
+  .transfer-split { grid-template-columns: 1fr; }
   .slot { min-height: 76px; font-size: .6875rem; }
   .slot-rank { font-size: .75rem; }
   .slot .gem-icon { width: 30px; height: 30px; font-size: 1.625rem; }

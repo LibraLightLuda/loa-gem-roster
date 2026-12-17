@@ -6,6 +6,8 @@ const base = '검증원정대';
 const added = '지원원정대';
 const third = '세번째원정대';
 const transfer = '이관검증원정대';
+const allocationBase = '이동기준원정대';
+const allocationDonor = '이동지원원정대';
 const missing = '없는캐릭터';
 const errorMessage = '캐릭터를 찾을 수 없습니다. 닉네임을 확인해 주세요.';
 const prices = [0, 100, 300, 900, 2700, 8100, 24300, 72900, 218700, 656100, 1968300];
@@ -13,6 +15,8 @@ const prices = [0, 100, 300, 900, 2700, 8100, 24300, 72900, 218700, 656100, 1968
 const gem = (type, level, quantity) => ({ type, level, quantity });
 const character = (name, gems) => ({ name, itemLevel: '1,790.00', gems, unknown: 0, excluded: 0 });
 const rosters = {
+  [allocationBase]: [character(allocationBase, [gem('겁화', 10, 10), gem('겁화', 9, 1), gem('작열', 8, 1)])],
+  [allocationDonor]: [character(allocationDonor, [gem('작열', 9, 1), gem('겁화', 8, 5)])],
   [base]: [character(base, [gem('겁화', 10, 10), gem('광휘', 9, 1)]), character('장착없음', [])],
   [added]: [character(added, [gem('작열', 9, 2)])],
   [third]: [character(third, [gem('광휘', 1, 2)])],
@@ -229,15 +233,49 @@ test('combined stock, source transfer, duplicate rejection and removal', async (
   await expect(page.locator('#combine-status')).toContainText('한 번만 집계');
   await combine(page, third);
   await expect(page.locator('#impact-roster-list')).toContainText('11슬롯 재현에 필요한 보석 없음');
-  await expect(page.locator('#leftover-count')).toHaveText('2개');
+  await expect(page.locator('#impact-roster-list .transfer-keep').last()).toContainText('광휘 1레벨 ×2');
+  await expect(page.locator('#leftover-count')).toHaveText('0개');
   await page.locator('#combine-impact details > summary').click();
   await page.locator('#combine-link').click();
   await expect(page.locator('#impact-title')).toBeFocused();
   await capture(page, info, '05-comparison');
-  await page.locator('#combined-rosters button').first().click();
+  await page.locator('#combined-rosters .remove-roster').first().click();
   await expect(page.locator('#score-number')).toHaveText('1,090');
-  await page.locator('#combined-rosters button').first().click();
+  await page.locator('#combined-rosters .remove-roster').first().click();
   await expect(page.locator('#combine-impact')).toBeHidden();
+});
+
+test('exact transfer and untouched remainder with persistent favorite lookups', async ({ page }, info) => {
+  await search(page, allocationBase);
+  await page.locator('#favorite-current').click();
+  await expect(page.locator('#favorite-current')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#combine > summary').click();
+  await combine(page, allocationDonor);
+  await expect(page.locator('#coverage')).toHaveText('11 / 11');
+  await expect(page.locator('#score-number')).toHaveText('1,100');
+  await expect(page.locator('#transfer-total')).toHaveText('총 3개');
+  await expect(page.locator('.transfer-move')).toContainText('작열 9레벨 ×1');
+  await expect(page.locator('.transfer-move')).toContainText('겁화 8레벨 ×2');
+  await expect(page.locator('.transfer-keep')).toContainText('겁화 8레벨 ×3');
+  await expect(page.locator('#leftover-count')).toHaveText('0개');
+  await page.locator('#combined-rosters .favorite-button').click();
+  await expect(page.locator('#favorite-list .favorite-chip')).toHaveCount(2);
+  await capture(page, info, '11-transfer-remainder');
+  await page.reload();
+  await expect(page.locator('#favorite-list .favorite-chip')).toHaveCount(2);
+  await page.locator('#favorite-list').getByRole('button', { name: allocationBase, exact: true }).click();
+  await expect(page.locator('#favorite-current')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#combine > summary').click();
+  await page.locator('#combine-favorite').selectOption(allocationDonor);
+  await expect(page.locator('#combine-name')).toHaveValue(allocationDonor);
+  await page.locator('#combine-form button').click();
+  await expect(page.locator('.transfer-keep')).toContainText('겁화 8레벨 ×3');
+  await page.locator('#favorite-list').getByRole('button', { name: `${allocationDonor} 즐겨찾기 삭제` }).click();
+  await expect(page.locator('#combined-rosters .favorite-button')).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('#favorite-current').click();
+  await expect(page.locator('#favorites')).toBeHidden();
+  await page.reload();
+  await expect(page.locator('#favorites')).toBeHidden();
 });
 
 test('limit priority to two gems and balance nine without losing slots', async ({ page }, info) => {
