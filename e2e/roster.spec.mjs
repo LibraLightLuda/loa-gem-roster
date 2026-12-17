@@ -1,4 +1,4 @@
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 
@@ -86,6 +86,44 @@ async function combine(page, name) {
   await page.locator('#combine-name').fill(name);
   await page.locator('#combine-form button').click();
 }
+
+test('download calculator and comparison PNGs with selected results', async ({ page }, info) => {
+  async function save(tab, name) {
+    const [file] = await Promise.all([
+      page.waitForEvent('download', { timeout: 8000 }),
+      page.click(`#save-${tab}`),
+    ]);
+    expect(file.suggestedFilename()).toBe(name + '.png');
+    const data = await readFile(await file.path());
+    expect(data.toString('ascii', 1, 4)).toBe('PNG');
+    expect(data.readUInt32BE(16)).toBeGreaterThanOrEqual(1040);
+    expect(data.length).toBeGreaterThan(30000);
+    if (process.env.UI_EVIDENCE_DIR) {
+      await file.saveAs(join(process.env.UI_EVIDENCE_DIR, `${info.project.name}-${tab}-${data.readUInt32BE(20)}.png`));
+    }
+    return data.readUInt32BE(20);
+  }
+  await expect(page.locator('#save-calculator')).toBeHidden();
+  await search(page, allocationBase);
+  await expect(page.locator('#inventory-count')).toContainText('10.44');
+  const compact = await save('calculator', '보석 계산기_' + allocationBase);
+  await page.click('#peak-mode');
+  await page.selectOption('#peak-count', '2');
+  await page.click('#inventory summary');
+  await page.click('#purchase-tools > summary');
+  await page.click('#breakdown summary');
+  expect(await save('calculator', '보석 계산기_' + allocationBase)).toBeGreaterThan(compact);
+  await expect(page.locator('#peak-count')).toHaveValue('2');
+  await page.click('#compare-link');
+  await expect(page.locator('#save-compare')).toBeHidden();
+  await page.fill('#compare-b', allocationDonor);
+  await page.click('#compare-form button');
+  await expect(page.locator('.ten-row')).toContainText('A +9.56개');
+  await page.selectOption('#compare-mode', '작열');
+  await save('compare', `원정대 비교_${allocationBase}_${allocationDonor}`);
+  await expect(page.locator('#compare-mode')).toHaveValue('작열');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
 
 test('inventory charts and independent A/B comparison by type and conversion', async ({ page }, info) => {
   await search(page, allocationBase);
