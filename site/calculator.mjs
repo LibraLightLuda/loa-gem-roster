@@ -156,6 +156,12 @@ export function remainingGems(gems, slots) {
   return counts.flatMap((count, rank) => count > 0 ? [{ rank, count }] : []).reverse();
 }
 
+export function rankGold(rank, prices) {
+  if (!rank) return 0;
+  const materials = rank === 12 ? 6 : rank === 11 ? 3 : 1;
+  return prices[Math.min(rank, 10)] * materials;
+}
+
 export function valueLoadout(slots, remaining, prices) {
   const spareSlots = [];
   for (const { rank, count } of remaining) {
@@ -163,11 +169,7 @@ export function valueLoadout(slots, remaining, prices) {
     spareSlots.push(...Array(included).fill(rank));
     if (spareSlots.length === 3) break;
   }
-  const gold = ranks => ranks.reduce((total, rank) => {
-    if (!rank) return total;
-    const materials = rank === 12 ? 6 : rank === 11 ? 3 : 1;
-    return total + prices[Math.min(rank, 10)] * materials;
-  }, 0);
+  const gold = ranks => ranks.reduce((total, rank) => total + rankGold(rank, prices), 0);
   return { equipped: gold(slots), spare: gold(spareSlots), spareSlots };
 }
 
