@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addedRanks, calculate, compareSlots, contributingCharacters, gemScore, planPurchase, planRosterTransfer, planTargetPurchase, prepareInventory, remainingGems } from '../site/calculator.mjs';
+import { addedRanks, calculate, compareSlots, contributingCharacters, gemScore, planPurchase, planRosterAllocation, planRosterTransfer, planTargetPurchase, prepareInventory, remainingGems } from '../site/calculator.mjs';
 import { parseProfile } from '../server/profile.mjs';
 
 test('성휘 1레벨로 11자리를 확보한 뒤 남는 광휘 10레벨로 성휘 2레벨 합성', () => {
@@ -146,6 +146,27 @@ test('합산 점수와 구매 계획은 현재 슬롯 조건을 따르고 필요
   assert.deepEqual(calculate([...base, ...transfer.flat()], true, true, 10).slots, slots);
   assert.deepEqual(planRosterTransfer(base, other, calculate(base).slots), [[]]);
   assert.equal(planPurchase([], true, 9).nextRank, 9);
+});
+
+test('추가 원정대에서 필요한 보석만 옮기고 남은 원본 보석은 합성하지 않는다', () => {
+  const base = [{ type: '겁화', level: 10, quantity: 10 }, { type: '겁화', level: 9 }, { type: '작열', level: 8 }];
+  const other = [[{ type: '작열', level: 9 }, { type: '겁화', level: 8, quantity: 5 }],
+    [{ type: '광휘', level: 7, quantity: 2, adjustment: 'bound8' }, { type: '멸화', level: 2, quantity: 2 }]];
+  const original = structuredClone(other);
+  for (const [peak, minimum, priority] of [[false, 1, 11], [true, 10, 2], [true, 10, 11]]) {
+    const slots = calculate([...base, ...other.flat()], true, peak, minimum, priority).slots;
+    assert.deepEqual(slots, Array(11).fill(10));
+    const allocation = planRosterAllocation(base, other, slots);
+    assert.deepEqual(allocation, [
+      { move: [{ type: '작열', level: 9, quantity: 1 }, { type: '겁화', level: 8, quantity: 2 }],
+        keep: [{ type: '겁화', level: 8, quantity: 3 }] },
+      { move: [], keep: other[1] },
+    ]);
+    const moved = allocation.flatMap(({ move }) => move);
+    assert.deepEqual(calculate([...base, ...moved], true, peak, minimum, priority).slots, slots);
+    assert.deepEqual(remainingGems([...base, ...moved], slots), []);
+    assert.deepEqual(other, original);
+  }
 });
 
 test('여러 원정대의 이관 전 합성 재료를 각각 원래 종류와 수량으로 안내한다', () => {

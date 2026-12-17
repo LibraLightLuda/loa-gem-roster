@@ -103,7 +103,7 @@ export function calculate(gems, fuseLegacy = true, peak = false, minimumRank = 1
 const rankScores = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 115];
 export const gemScore = slots => slots.reduce((total, rank) => total + rankScores[rank], 0);
 
-export function planRosterTransfer(baseGems, rosterGems, slots) {
+export function planRosterAllocation(baseGems, rosterGems, slots) {
   const sources = rosterGems.map(gems => gems.map(gem => ({ ...gem, quantity: gem.quantity ?? 1 })));
   const stock = sources.flat();
   // Prefer using what is already owned, then larger gems and earlier added rosters.
@@ -119,7 +119,17 @@ export function planRosterTransfer(baseGems, rosterGems, slots) {
     }
     gem.quantity = low;
   }
-  return sources.map(gems => gems.filter(gem => gem.quantity > 0));
+  return sources.map((gems, rosterIndex) => ({
+    move: gems.filter(gem => gem.quantity > 0),
+    keep: rosterGems[rosterIndex].flatMap((gem, index) => {
+      const quantity = (gem.quantity ?? 1) - gems[index].quantity;
+      return quantity > 0 ? [{ ...gem, quantity }] : [];
+    }),
+  }));
+}
+
+export function planRosterTransfer(baseGems, rosterGems, slots) {
+  return planRosterAllocation(baseGems, rosterGems, slots).map(({ move }) => move);
 }
 
 export function compareSlots(before, after) {
