@@ -7,14 +7,20 @@
   <meta name="description" content="로스트아크 캐릭터 닉네임으로 원정대 장착 보석을 찾아 2부 이관 후의 조합, 보석 점수, 구매 계획을 확인하세요.">
   <title>내 원정대 보석으로 어디까지 채울까? · 원정대 보석실</title>
   <link rel="icon" href="./assets/loa/radiant-10.png" type="image/png">
-  <link rel="stylesheet" href="./style.css?v=1.17.0">
+  <link rel="stylesheet" href="./style.css?v=1.18.0">
+  <link rel="stylesheet" href="./charts.css?v=1.18.0">
 </head>
 <body>
   <header class="top"><div class="shell bar">
     <a class="brand" href="./"><span aria-hidden="true" class="mark">◈</span>원정대 보석실</a>
+    <nav class="view-tabs" aria-label="계산기 메뉴">
+      <a href="#calculator" id="calculator-link" aria-current="page">보석 계산기</a>
+      <a href="#compare" id="compare-link">원정대 비교</a>
+    </nav>
     <a class="nav-link" href="#rules">이관 규칙 <span aria-hidden="true">↓</span></a>
   </div></header>
   <main class="shell workspace">
+    <div id="calculator-view">
     <section class="hero" aria-labelledby="title">
       <div class="hero-copy">
         <p class="eyebrow">로스트아크 · 2부 보석 이관</p>
@@ -78,6 +84,14 @@
         <h3 id="leftover-title"><span id="leftover-label">남은 보석</span> <span id="leftover-count"></span></h3>
         <ul id="leftover-list"></ul>
       </section>
+      <details id="inventory" class="disclosure" hidden>
+        <summary>보유 보석 분석 <span id="inventory-count"></span></summary>
+        <div class="chart-heading">
+          <p id="inventory-owner"></p>
+          <select id="inventory-mode" aria-label="보유 보석 표시 기준"></select>
+        </div>
+        <div id="inventory-charts"></div>
+      </details>
       <details id="combine" class="combine disclosure" hidden>
         <summary>다른 원정대 합산 <span id="combine-count" hidden></span></summary>
         <p>서버가 달라도 보석을 옮길 수 있다고 가정해요.</p>
@@ -199,6 +213,25 @@
       <div id="manual-controls" hidden><p id="manual-status" class="manual-status" role="status"></p><button id="reset" class="text-btn" type="button">직접 입력 초기화</button></div>
     </details>
 
+    </div>
+    <section id="compare-view" aria-labelledby="compare-title" hidden>
+      <h2 id="compare-title">원정대 비교</h2>
+      <form id="compare-form" class="search">
+        <label><b class="side-a">A</b><input id="compare-a" type="search" aria-label="A 원정대 닉네임" placeholder="캐릭터 닉네임" list="compare-names" autocomplete="off" maxlength="20" required></label>
+        <label><b class="side-b">B</b><input id="compare-b" type="search" aria-label="B 원정대 닉네임" placeholder="캐릭터 닉네임" list="compare-names" autocomplete="off" maxlength="20" required></label>
+        <button type="submit">비교하기</button>
+      </form>
+      <datalist id="compare-names"></datalist>
+      <p class="score-detail" id="compare-guide">각 캐릭터와 같은 서버에 있는 원정대의 공개 장착 보석을 비교해요.</p>
+      <p class="message" id="compare-status" role="status" hidden></p>
+      <div id="compare-result" hidden>
+        <div class="chart-heading">
+          <h3>보유 보석 대결</h3>
+          <select id="compare-mode" aria-label="비교 표시 기준"></select>
+        </div>
+        <div id="compare-charts"></div>
+      </div>
+    </section>
     <section class="rules" id="rules" aria-labelledby="rules-title">
       <figure class="transfer-figure">
         <figcaption>보석 합성 예시</figcaption>
@@ -231,7 +264,7 @@
       <span>오늘 <b data-today></b></span><span>누적 <b data-total></b></span>
     </span>
   </footer>
-  <script src="./app.mjs?v=1.17.0" type="module"></script>
+  <script src="./app.mjs?v=1.18.0" type="module"></script>
   <script src="./visitor-counter.mjs?v=1.12.0" type="module"></script>
   <script type="module" src="./apphub-visits.js"></script>
 </body>

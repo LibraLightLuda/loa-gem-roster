@@ -1,4 +1,6 @@
-import { addedRanks, calculate, compareSlots, contributingCharacters, gemScore, MAX_RANK, planPurchase, planRosterAllocation, planTargetPurchase, prepareInventory, rankLabel, remainingGems, SLOT_COUNT, transferRank, valueLoadout } from './calculator.mjs?v=1.17.0';
+import { addedRanks, calculate, compareSlots, contributingCharacters, gemScore, MAX_RANK, planPurchase, planRosterAllocation, planTargetPurchase, prepareInventory, rankLabel, remainingGems, SLOT_COUNT, transferRank, valueLoadout } from './calculator.mjs?v=1.18.0';
+import { drawInventory, drawComparison, setupMode } from './charts.mjs?v=1.18.0';
+import { gemIcon } from './gem-icon.mjs?v=1.18.0';
 import { apiBase } from './api.mjs?v=1.12.0';
 
 const byId = id => document.getElementById(id);
@@ -23,7 +25,6 @@ const combineName = byId('combine-name');
 const combineButton = combineForm.querySelector('button');
 const types = ['광휘', '겁화', '작열', '멸화', '홍염', '성휘'];
 const endpoint = `${apiBase}/api/roster`;
-const iconType = { 광휘: 'radiant', 겁화: 'damage', 작열: 'cooldown', 멸화: 'legacy-damage', 홍염: 'legacy-cooldown' };
 const demo = {
   name: '예시 원정대', server: '예시 데이터', rosterKnown: true, unavailable: [],
   characters: [
@@ -43,6 +44,9 @@ let scoredRoster;
 let scoreLoadout;
 let priceSnapshot;
 let priceRequest;
+let inventoryGems = [];
+let comparedRosters;
+let comparisonRequest;
 const quantity = gems => gems.reduce((total, gem) => total + (gem.quantity ?? 1), 0);
 
 try {
@@ -130,21 +134,6 @@ function rememberSearch(name) {
   recentNames = [name, ...recentNames.filter(previous => previous.toLowerCase() !== name.toLowerCase())].slice(0, 20);
   try { localStorage.setItem(recentKey, JSON.stringify(recentNames)); } catch { /* Keep the in-tab list. */ }
   renderRecent();
-}
-
-function gemIcon(type, level) {
-  const image = document.createElement(iconType[type] ? 'img' : 'i');
-  image.className = 'gem-icon';
-  image.setAttribute('aria-hidden', 'true');
-  if (iconType[type]) {
-    image.src = `./assets/loa/${iconType[type]}-${level}.png`;
-    image.alt = '';
-    image.decoding = 'async';
-  } else {
-    image.classList.add(type === '성휘' ? 'star-icon' : 'empty-icon');
-    image.textContent = type === '성휘' ? '✦' : '◇';
-  }
-  return image;
 }
 
 function showMessage(text = '', problem = false, target = message) {
@@ -513,6 +502,8 @@ function refreshGoldPrices() {
       priceRequest = null;
       renderGold();
       renderTargetPurchase();
+      renderInventoryChart();
+      renderComparison();
     });
 }
 
@@ -614,6 +605,14 @@ function render() {
   const missing = rosters.reduce((sum, roster) => sum + roster.unavailable.length, 0);
   const partialRosters = rosters.filter(roster => !roster.rosterKnown);
   const incomplete = unknown || missing || partialRosters.length;
+  inventoryGems = gems;
+  byId('inventory').hidden = !current && !entered.length;
+  byId('inventory-owner').textContent = [
+    current?.name, otherGems.length && `외 ${otherGems.length}개 원정대 합산`,
+    entered.length && '직접 입력', incomplete && '일부 확인',
+  ].filter(Boolean).join(' · ');
+  byId('inventory-count').textContent = `합성 전 ${formatNumber(quantity(gems))}개`;
+  renderInventoryChart();
   renderScore({ slots, score, remaining, gems, baseline }, peak, minimum, priority, incomplete);
   const hint = byId('peak-hint');
   hint.hidden = !peak;
@@ -815,6 +814,82 @@ function lookupError(error) {
   return generic ? '조회 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.' : error.message;
 }
 
+function renderInventoryChart() {
+  if (!byId('inventory').open || byId('inventory').hidden) return;
+  drawInventory(byId('inventory-charts'), inventoryGems, byId('inventory-mode').value, priceSnapshot, priceRequest);
+}
+
+function renderComparison() {
+  byId('compare-result').hidden = !comparedRosters;
+  if (comparedRosters) {
+    drawComparison(byId('compare-charts'), comparedRosters, byId('compare-mode').value, priceSnapshot, priceRequest);
+  }
+}
+
+function selectView() {
+  if (location.hash === '#rules') return;
+  const compare = location.hash === '#compare';
+  byId('calculator-view').hidden = compare;
+  byId('compare-view').hidden = !compare;
+  byId('calculator-link').setAttribute('aria-current', compare ? 'false' : 'page');
+  byId('compare-link').setAttribute('aria-current', compare ? 'page' : 'false');
+  if (compare) {
+    if (!byId('compare-a').value && current && current !== demo) byId('compare-a').value = current.name;
+    if (!byId('compare-b').value && additionalRosters.length) byId('compare-b').value = additionalRosters[0].name;
+    const names = new Set([...favoriteNames, ...recentNames, ...additionalRosters.map(roster => roster.name)]);
+    byId('compare-names').replaceChildren(...Array.from(names, name => new Option(name, name)));
+  }
+  if (compare || location.hash === '#calculator') window.scrollTo(0, 0);
+}
+
+const compareForm = byId('compare-form');
+compareForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const names = ['compare-a', 'compare-b'].map(id => byId(id).value.trim().normalize('NFC'));
+  const status = byId('compare-status');
+  comparisonRequest?.abort();
+  comparedRosters = null;
+  renderComparison();
+  if (names.some(name => !validNickname.test(name))) {
+    showMessage('두 캐릭터의 닉네임을 확인해 주세요.', true, status);
+    return;
+  }
+  if (names[0].toLowerCase() === names[1].toLowerCase()) {
+    showMessage('서로 다른 원정대의 캐릭터를 입력해 주세요.', true, status);
+    return;
+  }
+  const request = new AbortController();
+  comparisonRequest = request;
+  showMessage('두 원정대의 장착 보석을 조회하고 있어요.', false, status);
+  try {
+    const [a, b] = await Promise.all(names.map(async (name, index) => {
+      try {
+        return await fetchRoster(name, request);
+      } catch (error) {
+        throw new Error(`${index ? 'B' : 'A'} · ${name} — ${lookupError(error)}`);
+      }
+    }));
+    if (request.signal.aborted) return;
+    const members = rosterNames(a);
+    if (a.server === b.server && [...rosterNames(b)].some(name => members.has(name))) {
+      showMessage('같은 원정대에 속한 캐릭터입니다. 다른 원정대를 선택해 주세요.', true, status);
+      return;
+    }
+    comparedRosters = [a, b];
+    showMessage('', false, status);
+    renderComparison();
+  } catch (error) {
+    if (!request.signal.aborted) showMessage(error.message, true, status);
+  }
+});
+
+compareForm.addEventListener('input', () => {
+  comparisonRequest?.abort();
+  comparedRosters = null;
+  renderComparison();
+  showMessage('', false, byId('compare-status'));
+});
+
 function resetCombinedRosters() {
   activeCombine?.abort();
   activeCombine = undefined;
@@ -995,6 +1070,11 @@ peakCount.addEventListener('change', render);
 for (let rank = 1; rank <= MAX_RANK; rank++) peakMinimum.add(new Option(rankLabel(rank), rank));
 peakMinimum.addEventListener('change', render);
 byId('target-rank').addEventListener('change', renderTargetPurchase);
+setupMode(byId('inventory-mode'), renderInventoryChart);
+setupMode(byId('compare-mode'), renderComparison);
+byId('inventory').addEventListener('toggle', renderInventoryChart);
+window.addEventListener('hashchange', selectView);
+selectView();
 renderRecent();
 renderFavorites();
 addRow();

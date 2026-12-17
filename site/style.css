@@ -286,7 +286,17 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 .score-rules > summary { font-size: .8125rem; color: var(--secondary); }
 .score-rules[open] { margin-bottom: 8px; }
 .disclosure { border-bottom: 1px solid var(--line); }
-.disclosure > summary { min-height: 52px; flex-wrap: wrap; column-gap: 8px; }
+.disclosure > summary {
+  min-height: 68px;
+  padding-block: 12px;
+  font-size: clamp(1.2rem, 2vw, 1.45rem);
+  font-weight: 700;
+  letter-spacing: -.025em;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+.disclosure > summary::after { width: 10px; height: 10px; color: var(--accent); }
+.disclosure[open] > summary { color: var(--accent-hover); }
 .disclosure[open] { padding-bottom: 16px; }
 .disclosure > summary:hover { color: var(--accent-hover); }
 .combine p, .manual p { color: var(--secondary); font-size: .875rem; word-break: keep-all; }
@@ -299,7 +309,7 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 #combined-rosters button { flex: none; }
 
 .combine-impact { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-top: 16px; padding: 24px; }
-.combine-impact h3 { font-size: 1.25rem; margin-bottom: 4px; }
+.combine-impact h3 { font-size: clamp(1.25rem, 2vw, 1.45rem); margin-bottom: 4px; }
 .impact-metrics { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 8px; font-size: clamp(.76rem, 2vw, .94rem); }
 .impact-metrics th, .impact-metrics td { padding: 8px 4px; text-align: right; }
 .impact-metrics th:first-child { text-align: left; }
@@ -317,7 +327,7 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 [data-direction="-1"], #impact-changes .lowered { color: var(--loss); }
 #impact-summary, .purchase-score { font-weight: 700; }
 .impact-row { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; font-size: .875rem; }
-.transfer-plan h4 { font-size: .96rem; word-break: keep-all; }
+.transfer-plan h4 { font-size: 1.125rem; word-break: keep-all; }
 #transfer-total { color: var(--gain); white-space: nowrap; }
 .transfer-rosters { margin: 8px 0; }
 .transfer-rosters > li { padding: 8px 0; border-bottom: 1px solid var(--line); }
@@ -339,7 +349,7 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 
 .purchase-tools { margin-top: 4px; }
 .purchase-plan, .target-purchase { min-width: 0; padding-block: 8px; }
-.purchase-plan h3, .target-purchase h3 { font-size: .96rem; }
+.purchase-plan h3, .target-purchase h3 { font-size: 1.125rem; }
 .target-purchase { margin-top: 8px; border-top: 1px solid var(--line); }
 .purchase-preview {
   display: flex;
@@ -466,7 +476,7 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
   text-decoration: none;
   background: var(--surface);
 }
-.rules-notice h2 { color: var(--ink); font-size: 1rem; }
+.rules-notice h2 { color: var(--ink); font-size: 1.2rem; }
 .rules-notice > span { flex: none; font-size: .875rem; text-decoration: underline; }
 .rules-notice:hover { background: var(--tint); }
 .footer { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; margin-top: 24px; padding-block: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: .8125rem; word-break: keep-all; }
