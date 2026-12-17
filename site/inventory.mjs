@@ -1,6 +1,20 @@
-import { prepareInventory, rankGold, rankLabel, transferRank } from './calculator.mjs?v=1.18.0';
+import { prepareInventory, rankLabel, transferRank } from './calculator.mjs?v=1.18.0';
 
 export const gemTypes = ['겁화', '작열', '광휘', '멸화', '홍염', '성휘'];
+
+// Work in whole level-one units so equivalent inventories compare exactly.
+const unitsPerTen = 3 ** 9;
+export function radiantUnits(counts) {
+  let units = 0;
+  for (let rank = 1; rank <= 10; rank++) units += counts[rank] * 3 ** (rank - 1);
+  return units + (counts[11] * 3 + counts[12] * 6) * unitsPerTen;
+}
+
+export function formatTens(units, precise = false) {
+  const value = units / unitsPerTen;
+  const digits = precise || (value > 0 && value < 0.01) ? 5 : 2;
+  return value.toLocaleString('ko-KR', { maximumFractionDigits: digits });
+}
 
 // Chart the inventory before optimizing slots. Only the conversion view fuses low-tier materials.
 export function inventoryStats(gems, mode, prices) {
@@ -24,8 +38,9 @@ export function inventoryStats(gems, mode, prices) {
     }
   }
   const total = [...levels.values()].reduce((sum, count) => sum + count, 0);
-  const gold = prices ? counts.reduce((sum, count, rank) => sum + count * rankGold(rank, prices), 0) : null;
-  return { levels, types, total, gold, excluded, bound: selected.some(gem => gem.adjustment === 'bound8') };
+  const units = radiantUnits(counts);
+  const gold = prices ? Math.round(units / unitsPerTen * prices[10]) : null;
+  return { levels, types, total, units, gold, excluded, bound: selected.some(gem => gem.adjustment === 'bound8') };
 }
 
 export function levelName(rank, mode) {
