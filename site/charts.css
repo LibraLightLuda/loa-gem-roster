@@ -69,6 +69,8 @@
 .ten-total .gem-icon, .ten-row .gem-icon { width: 34px; height: 34px; }
 .ten-total strong { color: var(--accent-hover); font-size: clamp(1.5rem, 3vw, 2rem); }
 .ten-gold { color: var(--gold); font-size: 1.125rem; }
+.inventory-prices { text-align: right; }
+.gold-row .mail-trust { margin-top: 6px; }
 .chart-note { font-size: .8125rem; color: var(--muted); margin-block: 8px; }
 #compare-view { max-width: 920px; margin-inline: auto; padding-top: 28px; overflow-wrap: anywhere; }
 #compare-title { font-size: clamp(1.6rem, 4vw, 2.1rem); margin-bottom: 16px; }
@@ -105,6 +107,7 @@
 #compare-charts h3 { margin-top: 20px; border-top: 1px solid var(--line); padding: 18px 0 6px; }
 @media (max-width: 920px) {
   .inventory-body { grid-template-columns: 1fr; gap: 20px; }
+  .inventory-prices { display: flex; align-items: baseline; gap: 0 12px; flex-wrap: wrap; text-align: left; }
   .composition { max-width: 540px; }
 }
 @media (max-width: 660px) {
@@ -132,6 +135,7 @@
   .gold-row .duel-cell:last-child { text-align: right; }
 }
 @media (max-width: 369px) {
+  .gold-row .mail-trust { font-size: .75rem; }
   .ten-row .duel-cell { font-size: .98rem; }
   .chart-legend li { font-size: .75rem; grid-template-columns: 8px 1fr auto 2.75rem; }
   .legend-label { gap: 3px; }

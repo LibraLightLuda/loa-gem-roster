@@ -284,6 +284,18 @@ h1 { font-size: clamp(1.875rem, 4.2vw, 3.25rem); line-height: 1.24; letter-spaci
 .gold-total { align-items: center; gap: 8px; color: var(--gold); }
 .gold-total img { flex: none; width: 20px; height: 20px; object-fit: contain; }
 .gold-total strong { overflow-wrap: anywhere; }
+.mail-trust {
+  display: block;
+  color: var(--secondary);
+  font-size: .8125rem;
+  font-weight: 500;
+  word-break: keep-all;
+  margin-top: 2px;
+}
+.mail-trust b { color: var(--loss); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#gold-trust .mail-trust { display: flex; gap: 0 6px; flex-wrap: wrap; font-size: clamp(.8125rem, 3.5vw, .875rem); }
+.shipment-cost { display: flex; gap: 2px 12px; flex-wrap: wrap; align-items: baseline; color: var(--gold); margin-top: 4px; }
+.shipment-cost .mail-trust { margin: 0; }
 #score-scope, .score-detail, .summary, .gold-source { color: var(--secondary); font-size: .875rem; word-break: keep-all; }
 .score-detail + .score-detail { margin-top: 4px; }
 .gold-source { color: var(--muted); font-size: .8125rem; margin-top: 4px; }
@@ -436,7 +448,8 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 .target-field label { color: var(--secondary); font-size: .875rem; font-weight: 500; }
 .target-quantity { display: grid; gap: 4px; min-width: 0; }
 .target-quantity-tag { color: var(--muted); font-weight: 400; padding-inline-start: 58px; }
-.target-cost { margin-inline-start: auto; white-space: nowrap; }
+.target-cost { margin-inline-start: auto; white-space: nowrap; text-align: right; }
+.target-cost .mail-trust { font-size: .75rem; }
 
 #summary { margin-top: 12px; white-space: pre-line; font-size: .8125rem; color: var(--accent-hover); }
 #breakdown { margin-top: 4px; }

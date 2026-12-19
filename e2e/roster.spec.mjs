@@ -133,6 +133,7 @@ test('inventory charts and independent A/B comparison by type and conversion', a
   await expect(page.locator('.donut')).toContainText('12개');
   await expect(page.locator('.chart-legend')).toContainText('겁화11개');
   await expect(page.locator('.inventory-value')).toContainText('20,557,800 G');
+  await expect(page.locator('.inventory-value .mail-trust b')).toHaveText('−20,557,800');
   await capture(page, info, '12-inventory');
   await page.selectOption('#inventory-mode', '작열');
   await expect(page.locator('.ten-total')).toContainText('0.11개');
@@ -145,6 +146,7 @@ test('inventory charts and independent A/B comparison by type and conversion', a
   await expect(page.locator('.ten-row')).toContainText('A +9.56개');
   await expect(page.locator('.ten-row .duel-cell').last()).toContainText('0.89개');
   await expect(page.locator('.gold-row')).toContainText('A +18,808,200 G');
+  await expect(page.locator('.gold-row .mail-trust b')).toHaveText(['−20,557,800', '−1,749,600']);
   await expect(page.locator('.duel-row').filter({ hasText: '8레벨' })).toContainText('B +4개');
   await expect(page.locator('.duel-row').filter({ hasText: '작열' })).toContainText('동일');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -153,6 +155,7 @@ test('inventory charts and independent A/B comparison by type and conversion', a
   }
   await page.selectOption('#compare-mode', '겁화');
   await expect(page.locator('.gold-row')).toContainText('20,339,100 G');
+  await expect(page.locator('.gold-row .mail-trust b')).toHaveText(['−20,339,100', '−1,093,500']);
   await page.selectOption('#compare-mode', 'converted');
   await expect(page.locator('.ten-row')).toContainText('A +9.56개');
   await expect(page.locator('#compare-charts')).toContainText('광휘 10레벨');
@@ -174,6 +177,7 @@ test('comparison handles missing prices, partial rosters, legacy materials and b
   await page.fill('#compare-b', added);
   await page.click('#compare-form button');
   await expect(page.locator('.gold-row')).toContainText('시세 미확인');
+  await expect(page.locator('.gold-row .mail-trust')).toHaveCount(0);
   await expect(page.locator('.ten-row')).toContainText('10광휘 환산');
   await expect(page.locator('.roster-caption').first()).toContainText('미확인 2개 제외');
   await expect(page.locator('#compare-charts')).toContainText('귀속 광휘 8레벨');
@@ -209,6 +213,7 @@ test('roster, source gems, recent search, peak minimum, purchase targets', async
   await search(page);
   await expect(page.locator('#score-number')).toHaveText('1,090');
   await expect(page.locator('#gold-total')).toHaveText('20,339,100 G');
+  await expect(page.locator('#gold-trust b')).toHaveText('−20,339,100');
   await expect(page.locator('#plan > div')).toHaveText(['광휘 10레벨×10', '광휘 9레벨×1']);
   await expect(page.locator('#slots')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('#slots .slot-rank:visible')).toHaveCount(11);
@@ -245,6 +250,7 @@ test('roster, source gems, recent search, peak minimum, purchase targets', async
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(arrivingSlot).toHaveCSS('animation-name', 'none');
   await expect(page.locator('#target-options')).toContainText('최소 구매 수량');
+  await expect(page.locator('#target-options .mail-trust b').first()).toHaveText('−1,968,300');
   await expect(page.locator('#purchase-options')).toContainText('+10점');
   await page.locator('#target-more > summary').click();
   await expect(page.locator('#target-extra li').first()).toBeVisible();
@@ -334,6 +340,7 @@ test('combined stock, source transfer, duplicate rejection and removal', async (
   await combine(page, third);
   await expect(page.locator('#impact-roster-list')).toContainText('11슬롯 재현에 필요한 보석 없음');
   await expect(page.locator('#impact-roster-list .transfer-keep').last()).toContainText('광휘 1레벨 ×2');
+  await expect(page.locator('.transfer-move .mail-trust b')).toHaveText(['−1,312,200', '0']);
   await expect(page.locator('#leftover-count')).toHaveText('0개');
   await page.locator('#combine-impact details > summary').click();
   await page.locator('#combine-link').click();
@@ -354,6 +361,7 @@ test('exact transfer and untouched remainder with persistent favorite lookups', 
   await expect(page.locator('#coverage')).toHaveText('11 / 11');
   await expect(page.locator('#score-number')).toHaveText('1,100');
   await expect(page.locator('#transfer-total')).toHaveText('총 3개');
+  await expect(page.locator('#transfer-cost .mail-trust b')).toHaveText('−1,093,500');
   await expect(page.locator('.transfer-move')).toContainText('작열 9레벨 ×1');
   await expect(page.locator('.transfer-move')).toContainText('겁화 8레벨 ×2');
   await expect(page.locator('.transfer-keep')).toContainText('겁화 8레벨 ×3');
@@ -441,6 +449,7 @@ test('keyboard result focus and price failure preserve a usable loadout', async 
   await page.locator('#name').press('Enter');
   await expect(page.locator('#result-title')).toBeFocused();
   await expect(page.locator('#gold-total')).toHaveText('시세 확인 불가');
+  await expect(page.locator('#gold-trust')).toBeEmpty();
   await expect(page.locator('#score-number')).toHaveText('1,090');
   await page.keyboard.press('Tab');
   await expect(page.locator('#peak-mode')).toBeFocused();

@@ -7,8 +7,8 @@
   <meta name="description" content="로스트아크 캐릭터 닉네임으로 원정대 장착 보석을 찾아 2부 이관 후의 조합, 보석 점수, 구매 계획을 확인하세요.">
   <title>내 원정대 보석으로 어디까지 채울까? · 원정대 보석실</title>
   <link rel="icon" href="./assets/loa/radiant-10.png" type="image/png">
-  <link rel="stylesheet" href="./style.css?v=1.19.0">
-  <link rel="stylesheet" href="./charts.css?v=1.18.1">
+  <link rel="stylesheet" href="./style.css?v=1.20.0">
+  <link rel="stylesheet" href="./charts.css?v=1.20.0">
 </head>
 <body>
   <header class="top"><div class="shell bar">
@@ -71,12 +71,14 @@
         <section class="gold-value" aria-labelledby="gold-title">
           <h3 id="gold-title">골드 가치 · 최대 14칸</h3>
           <p class="gold-total"><img src="./assets/loa/gold.png" alt="" width="24" height="24"><strong id="gold-total" role="status">시세 확인 중</strong></p>
+          <p id="gold-trust"></p>
         </section>
         <details class="score-rules valuation">
           <summary>점수·시세 기준 <span id="gold-updated"></span></summary>
           <p id="score-scope"></p>
           <p class="score-detail">장착 11칸 합산 · 빈칸 0점 · 광휘 레벨당 10점 · 1성휘 110점 · 2성휘 115점</p>
           <p class="score-detail">골드 가치에는 장착 11칸과 남은 보석 중 상위 3개까지 포함해요.</p>
+          <p class="score-detail">우편 신뢰도는 표시된 골드를 다른 원정대에 보낼 때의 예상 소모량이에요. 1 G당 신뢰도 1로 계산하며, 실제 보석 발송 시에는 거래소 시세에 따라 달라질 수 있어요. 추가 수수료는 제외합니다.</p>
           <p class="score-detail">보유 분석과 원정대 비교는 전체 보석을 10광휘로 환산해요. 9광휘 3개 또는 8광휘 9개가 10광휘 1개이며, 1성휘는 3개, 2성휘는 6개입니다. 환산 골드는 반올림 전 수량에 10레벨 시세를 곱해요.</p>
           <p id="gold-breakdown" class="score-detail" hidden></p>
           <p class="score-detail">광휘는 같은 레벨의 4티어 겁화·작열 중 즉시구매 최저가를 적용합니다. 멸화·홍염은 이관 후 레벨의 4티어 시세로 계산합니다. 1성휘와 2성휘는 각각 10레벨 보석 3개와 6개의 가치로 환산합니다.</p>
@@ -119,7 +121,7 @@
           </tbody>
         </table>
         <div id="impact-gold" class="impact-gold" hidden>
-          <h4><img src="./assets/loa/gold.png" alt="" width="16" height="16"> 골드 가치</h4>
+          <h4><img src="./assets/loa/gold.png" alt="" width="16" height="16"> 골드 가치 · 예상 신뢰도 소모</h4>
           <span><small>합산 전</small><span data-value></span></span>
           <span><small>합산 후</small><strong data-value></strong></span>
           <span><small>변화</small><strong data-value></strong></span>
@@ -130,6 +132,7 @@
         </div>
         <div class="impact-row transfer-plan">
           <h4>보석 이동 계획 <span id="transfer-total"></span></h4>
+          <p id="transfer-cost" class="shipment-cost" hidden></p>
           <ul id="impact-roster-list" class="transfer-rosters"></ul>
           <p class="summary">남겨둘 보석은 합성 전 수량이에요. 골드와 구매 계획은 합산 전체 기준입니다.</p>
         </div>
@@ -269,7 +272,7 @@
       <span>오늘 <b data-today></b></span><span>누적 <b data-total></b></span>
     </span>
   </footer>
-  <script src="./app.mjs?v=1.19.0" type="module"></script>
+  <script src="./app.mjs?v=1.20.0" type="module"></script>
   <script src="./visitor-counter.mjs?v=1.12.0" type="module"></script>
   <script type="module" src="./apphub-visits.js"></script>
 </body>

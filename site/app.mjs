@@ -1,5 +1,6 @@
 import { addedRanks, calculate, compareSlots, contributingCharacters, gemScore, MAX_RANK, planPurchase, planRosterAllocation, planTargetPurchase, prepareInventory, rankLabel, remainingGems, SLOT_COUNT, transferRank, valueLoadout } from './calculator.mjs?v=1.18.0';
-import { drawInventory, drawComparison, setupMode } from './charts.mjs?v=1.18.1';
+import { drawInventory, drawComparison, setupMode } from './charts.mjs?v=1.20.0';
+import { shipmentGold, trustLine } from './mail-trust.mjs?v=1.20.0';
 import { formatTens, radiantUnits } from './inventory.mjs?v=1.18.1';
 import { gemIcon } from './gem-icon.mjs?v=1.18.0';
 import { apiBase } from './api.mjs?v=1.12.0';
@@ -272,6 +273,11 @@ function renderContribution(before, after, changes, allocations, rosterImpacts) 
       const heading = document.createElement('h5');
       heading.textContent = `${title} ${formatNumber(quantity(gems))}개`;
       section.append(heading, renderTransferGems(gems, className === 'transfer-keep'));
+      if (className === 'transfer-move' && allocations.length > 1) {
+        const cost = document.createElement('p');
+        cost.className = 'shipment-cost';
+        section.append(cost);
+      }
       split.append(section);
     }
     row.append(split);
@@ -445,6 +451,7 @@ function renderTargetPurchase() {
       const gold = document.createElement('span');
       gold.className = 'target-cost';
       gold.textContent = `${plan === cheapest ? '예상 최저 ' : ''}${formatGold(cost)}`;
+      gold.append(trustLine(cost));
       row.append(gold);
     }
     return row;
@@ -455,12 +462,27 @@ function renderTargetPurchase() {
   const pricing = byId('target-pricing');
   pricing.hidden = !plans.length;
   pricing.textContent = prices
-    ? `${priceSnapshot.stale ? '마지막 저장 시세' : '레벨별 즉시구매 최저가'} 기준 · 매물에 따라 변동`
+    ? `${priceSnapshot.stale ? '마지막 저장 시세' : '레벨별 즉시구매 최저가'} 기준 · 신뢰도는 구매 금액을 우편으로 보낼 때의 예상치예요.`
     : priceRequest ? '예상 골드 확인 중…' : '현재 시세를 확인할 수 없어요.';
+}
+
+function renderShipmentCosts(allocations) {
+  const total = byId('transfer-cost');
+  total.hidden = !priceSnapshot || !allocations.length;
+  if (total.hidden) return;
+  const costs = allocations.map(({ move }) => shipmentGold(move, priceSnapshot.prices));
+  const sum = costs.reduce((value, cost) => value + cost, 0);
+  total.replaceChildren(`옮길 보석만 ${formatGold(sum)}`, trustLine(sum, '예상 우편 신뢰도'));
+  document.querySelectorAll('.transfer-move .shipment-cost').forEach((line, index) => {
+    line.replaceChildren(formatGold(costs[index]), trustLine(costs[index]));
+  });
 }
 
 function renderGold() {
   const total = byId('gold-total');
+  const trust = byId('gold-trust');
+  trust.replaceChildren();
+  renderShipmentCosts(scoreLoadout?.allocations ?? []);
   const breakdown = byId('gold-breakdown');
   const updated = byId('gold-updated');
   byId('impact-gold').hidden = true;
@@ -474,6 +496,7 @@ function renderGold() {
   const { equipped, spare, spareSlots } = valueLoadout(slots, remaining, priceSnapshot.prices);
   const value = equipped + spare;
   total.textContent = formatGold(value);
+  trust.append(trustLine(value, '예상 우편 신뢰도'));
   if (baseline) {
     const original = valueLoadout(baseline.slots, baseline.remaining, priceSnapshot.prices);
     const baseValue = original.equipped + original.spare;
@@ -615,7 +638,6 @@ function render() {
   ].filter(Boolean).join(' · ');
   byId('inventory-count').textContent = `10광휘 ×${formatTens(radiantUnits(counts))}`;
   renderInventoryChart();
-  renderScore({ slots, score, remaining, gems, baseline }, peak, minimum, priority, incomplete);
   const hint = byId('peak-hint');
   hint.hidden = !peak;
   const split = peak && priority < SLOT_COUNT;
@@ -697,6 +719,7 @@ function render() {
     }
   }
   renderContribution(baseline, { slots, score, counts, remaining }, changes, allocations, rosterImpacts);
+  renderScore({ slots, score, remaining, gems, baseline, allocations }, peak, minimum, priority, incomplete);
   renderCombinedRosters();
   const displayed = contributingCharacters(primaryCharacters, legacyUsed);
   byId('breakdown').hidden = !displayed.length;

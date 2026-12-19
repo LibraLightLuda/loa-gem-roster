@@ -1,5 +1,6 @@
 import { formatTens, gemTypes, inventoryStats, levelName } from './inventory.mjs?v=1.18.1';
 import { gemIcon } from './gem-icon.mjs?v=1.18.0';
+import { trustLine } from './mail-trust.mjs?v=1.20.0';
 
 const number = value => value.toLocaleString('ko-KR');
 const palette = ['#b6a4ff', '#6cd3ff', '#ffbf75', '#f58dac', '#7b94ff', '#da95ff', '#96cdc5', '#aec2dc', '#dfda8a', '#e59777', '#ad90c6', '#a5abbf'];
@@ -29,6 +30,7 @@ function note(stats, mode, snapshot, pending) {
       timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
     });
     parts.push(`10광휘 1개당 ${number(snapshot.prices[10])} G · ${time} ${snapshot.stale ? '저장 시세' : '시세'}`);
+    parts.push('우편 신뢰도는 1 G당 1로 추정하며 실제 소모량은 시세에 따라 달라질 수 있어요.');
   } else parts.push(pending ? '시세 확인 중' : '시세 확인 불가');
   if (stats.some(data => data.bound)) parts.push('귀속 광휘 8레벨은 이관·시세 계산 시 7레벨로 환산');
   if (stats.some(data => data.excluded)) parts.push('합성 후 남은 1~2레벨 멸화·홍염은 환산 수량과 골드에서 제외');
@@ -79,7 +81,10 @@ export function drawInventory(target, gems, mode, snapshot, pending) {
   const value = element('div', 'inventory-value');
   const equivalent = element('div', 'ten-total');
   equivalent.append(gemIcon('광휘', 10), '10광휘 환산', element('strong', '', `${formatTens(stats.units)}개`));
-  value.append(equivalent, element('strong', 'ten-gold', stats.gold === null ? '—' : `${number(stats.gold)} G`));
+  const prices = element('div', 'inventory-prices');
+  prices.append(element('strong', 'ten-gold', stats.gold === null ? '—' : `${number(stats.gold)} G`));
+  if (stats.gold !== null) prices.append(trustLine(stats.gold));
+  value.append(equivalent, prices);
   target.replaceChildren(value, note([stats], mode, snapshot, pending));
   if (!stats.total) {
     target.append(element('p', 'score-detail', '선택한 기준에 해당하는 보석이 없어요.'));
@@ -143,6 +148,11 @@ export function drawComparison(target, rosters, mode, snapshot, pending) {
   equivalent.querySelector('.duel-label').prepend(gemIcon('광휘', 10));
   const gold = duelRow('환산 골드', a.gold, b.gold, Math.max(a.gold, b.gold), ' G');
   gold.classList.add('gold-row');
+  if (snapshot) {
+    const cells = gold.querySelectorAll('.duel-cell');
+    cells[0].append(trustLine(a.gold));
+    cells[1].append(trustLine(b.gold));
+  }
   target.replaceChildren(heading, equivalent, gold,
     note([a, b], mode, snapshot, pending));
   if (!a.total && !b.total) {
