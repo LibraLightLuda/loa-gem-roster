@@ -56,6 +56,64 @@ test.beforeEach(async ({ page }) => {
 
 test.afterEach(async ({ page }) => expect(runtimeErrors.get(page)).toEqual([]));
 
+test('market tab compares matching minutes, sorts, filters and reuses the same snapshot', async ({ page }, info) => {
+  const checkedAt = Date.UTC(2026, 11, 21, 6, 15);
+  const hellfire = prices.slice();
+  const blaze = prices.slice();
+  hellfire[10] += 50000;
+  blaze[9] += 1000;
+  const previous = prices.slice();
+  previous[10] -= 100000;
+  previous[9] += 12000;
+  let calls = 0;
+  await page.route('**/api/gem-prices', route => {
+    calls++;
+    return route.fulfill({ json: { prices, hellfire, blaze, checkedAt,
+      yesterday: { prices: previous, hellfire: previous, blaze: previous, checkedAt: checkedAt - 86400000 } } });
+  });
+  await page.click('#market-link');
+  const rows = page.locator('#market-rows tr');
+  await expect(rows).toHaveCount(10);
+  await expect(rows.first()).toContainText('10레벨작열');
+  await expect(rows.first()).toContainText('+100,000 G');
+  await expect(rows.nth(1)).toContainText('−12,000 G');
+  await expect(rows.nth(2)).toContainText('보합');
+  await expect(page.locator('#market-history')).toContainText('15:15');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (process.env.UI_EVIDENCE_DIR) {
+    await mkdir(process.env.UI_EVIDENCE_DIR, {recursive: true});
+    await page.screenshot({path: join(process.env.UI_EVIDENCE_DIR, info.project.name + '-market.png'), fullPage: true});
+  }
+  await page.click('[data-kind="hellfire"]');
+  await expect(rows.first()).toContainText('2,018,300 G');
+  await expect(page.locator('#market-craft')).toContainText('50,000 G 절약');
+  await page.click('#market-sort');
+  await expect(rows.first()).toContainText('1레벨');
+  await page.click('[data-kind="blaze"]');
+  await expect(rows.nth(8)).toContainText('657,100 G');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.click('#save-market')]);
+  expect(file.suggestedFilename()).toBe('보석 시세_작열.png');
+  await page.click('#compare-link');
+  await expect(page.locator('#market-view')).toBeHidden();
+  await page.click('#market-link');
+  await expect(rows.nth(8)).toContainText('657,100 G');
+  expect(calls).toBe(1);
+});
+
+test('market deep link handles errors and missing history without reporting a flat price', async ({ page }) => {
+  const checkedAt = Date.UTC(2026, 11, 21, 6, 15);
+  let failed = true;
+  await page.route('**/api/gem-prices', route => failed ? route.fulfill({ status: 503 })
+    : route.fulfill({ json: { prices, checkedAt, firstAt: checkedAt, stale: true } }));
+  await page.goto('/#market');
+  await expect(page.locator('#market-retry')).toBeVisible();
+  failed = false;
+  await page.click('#market-retry');
+  await expect(page.locator('#market-history')).toContainText('15:15');
+  await expect(page.locator('#market-status')).toContainText('마지막 저장');
+  await expect(page.locator('#market-rows')).not.toContainText('보합');
+});
+
 async function capture(page, info, name) {
   const board = page.locator('#slots');
   await expect(board.locator('.slot:visible')).toHaveCount(11);

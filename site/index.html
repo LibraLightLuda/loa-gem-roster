@@ -9,6 +9,7 @@
   <link rel="icon" href="./assets/loa/radiant-10.png" type="image/png">
   <link rel="stylesheet" href="./style.css?v=1.20.0">
   <link rel="stylesheet" href="./charts.css?v=1.20.0">
+  <link rel="stylesheet" href="./market.css?v=1.21.0">
 </head>
 <body>
   <header class="top"><div class="shell bar">
@@ -16,6 +17,7 @@
     <nav class="view-tabs" aria-label="계산기 메뉴">
       <a href="#calculator" id="calculator-link" aria-current="page">보석 계산기</a>
       <a href="#compare" id="compare-link">원정대 비교</a>
+      <a href="#market" id="market-link">보석 시세</a>
     </nav>
     <a class="nav-link" href="#rules">이관 규칙 <span aria-hidden="true">↓</span></a>
   </div></header>
@@ -240,6 +242,33 @@
         <div id="compare-charts"></div>
       </div>
     </section>
+    <section id="market-view" aria-labelledby="market-title" hidden>
+      <div class="market-heading">
+        <h2 id="market-title">보석 시세</h2>
+        <button type="button" class="save-image" id="save-market" hidden>이미지 저장</button>
+      </div>
+      <p id="market-save-status" class="save-status" role="status"></p>
+      <div class="market-controls">
+        <div role="group" aria-label="시세 종류" id="market-types">
+          <button type="button" data-kind="prices" aria-pressed="true">최저가</button>
+          <button type="button" data-kind="hellfire" aria-pressed="false">겁화</button>
+          <button type="button" data-kind="blaze" aria-pressed="false">작열</button>
+        </div>
+        <button type="button" id="market-sort" aria-label="레벨 정렬 순서 변경">높은 순 ↓</button>
+      </div>
+      <p id="market-status" role="status"></p>
+      <button type="button" class="text-btn" id="market-retry" hidden>다시 불러오기</button>
+      <div id="market-result" hidden>
+        <p id="market-time"></p>
+        <table class="market-table">
+          <thead><tr><th scope="col" id="market-kind">보석</th><th scope="col">즉시구매가</th><th scope="col" class="market-previous">전날 같은 시각</th><th scope="col">전일 대비</th></tr></thead>
+          <tbody id="market-rows"></tbody>
+        </table>
+        <p id="market-history"></p>
+        <div id="market-craft"></div>
+        <p class="market-source">4티어 겁화·작열 기준 · 광휘는 같은 레벨의 최저가로 환산해요. <a href="https://loawidget.com/market" target="_blank" rel="noopener">로아위젯 시세 ↗</a></p>
+      </div>
+    </section>
     <section class="rules" id="rules" aria-labelledby="rules-title">
       <figure class="transfer-figure">
         <figcaption>보석 합성 예시</figcaption>
@@ -272,7 +301,7 @@
       <span>오늘 <b data-today></b></span><span>누적 <b data-total></b></span>
     </span>
   </footer>
-  <script src="./app.mjs?v=1.20.0" type="module"></script>
+  <script src="./app.mjs?v=1.21.0" type="module"></script>
   <script src="./visitor-counter.mjs?v=1.12.0" type="module"></script>
   <script type="module" src="./apphub-visits.js"></script>
 </body>

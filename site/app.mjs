@@ -4,6 +4,7 @@ import { shipmentGold, trustLine } from './mail-trust.mjs?v=1.20.0';
 import { formatTens, radiantUnits } from './inventory.mjs?v=1.18.1';
 import { gemIcon } from './gem-icon.mjs?v=1.18.0';
 import { apiBase } from './api.mjs?v=1.12.0';
+import { setupMarket } from './market.mjs?v=1.21.0';
 
 const byId = id => document.getElementById(id);
 const nameInput = byId('name');
@@ -509,9 +510,12 @@ function renderGold() {
   updated.textContent = `${time}${priceSnapshot.stale ? ' · 저장 시세' : ''}`;
 }
 
+let lastPriceFetch = 0;
 function refreshGoldPrices() {
-  if (priceRequest) return;
-  priceRequest = fetch(endpoint.replace(/roster$/, 'gem-prices'), { signal: AbortSignal.timeout(12000) })
+  if (priceRequest || (priceSnapshot && !priceSnapshot.stale && Date.now() - lastPriceFetch < 55000)) return;
+  const base = location.origin === 'https://libralightluda.github.io' ? 'https://roster-gem-planner.pages.dev' : '';
+  lastPriceFetch = Date.now();
+  priceRequest = fetch(`${base}/api/gem-prices`, { signal: AbortSignal.timeout(12000) })
     .then(async response => {
       if (!response.ok) throw new Error('Price source unavailable');
       const snapshot = await response.json();
@@ -528,6 +532,7 @@ function refreshGoldPrices() {
       renderTargetPurchase();
       renderInventoryChart();
       renderComparison();
+      market.draw();
     });
 }
 
@@ -854,17 +859,19 @@ function renderComparison() {
 function selectView() {
   if (location.hash === '#rules') return;
   const compare = location.hash === '#compare';
-  byId('calculator-view').hidden = compare;
-  byId('compare-view').hidden = !compare;
-  byId('calculator-link').setAttribute('aria-current', compare ? 'false' : 'page');
-  byId('compare-link').setAttribute('aria-current', compare ? 'page' : 'false');
+  const active = compare ? 'compare' : location.hash === '#market' ? 'market' : 'calculator';
+  for (const view of ['calculator', 'compare', 'market']) {
+    byId(view + '-view').hidden = view !== active;
+    byId(view + '-link').setAttribute('aria-current', view === active ? 'page' : 'false');
+  }
+  market.activate(active === 'market');
   if (compare) {
     if (!byId('compare-a').value && current && current !== demo) byId('compare-a').value = current.name;
     if (!byId('compare-b').value && additionalRosters.length) byId('compare-b').value = additionalRosters[0].name;
     const names = new Set([...favoriteNames, ...recentNames, ...additionalRosters.map(roster => roster.name)]);
     byId('compare-names').replaceChildren(...Array.from(names, name => new Option(name, name)));
   }
-  if (compare || location.hash === '#calculator') window.scrollTo(0, 0);
+  if (active !== 'calculator' || location.hash === '#calculator') window.scrollTo(0, 0);
 }
 
 const compareForm = byId('compare-form');
@@ -1097,7 +1104,8 @@ peakMinimum.addEventListener('change', render);
 byId('target-rank').addEventListener('change', renderTargetPurchase);
 setupMode(byId('inventory-mode'), renderInventoryChart);
 setupMode(byId('compare-mode'), renderComparison);
-for (const view of ['calculator', 'compare']) {
+const market = setupMarket(refreshGoldPrices, () => ({ snapshot: priceSnapshot, pending: !!priceRequest }));
+for (const view of ['calculator', 'compare', 'market']) {
   const button = byId(`save-${view}`);
   const status = byId(`${view}-save-status`);
   button.addEventListener('click', async () => {
@@ -1108,6 +1116,10 @@ for (const view of ['calculator', 'compare']) {
     const source = calculator ? inventoryGems : comparedRosters;
     try {
       const [{ saveResult }] = await Promise.all([import('./save-result.mjs?v=1.19.0'), priceRequest]);
+      if (view === 'market') {
+        await saveResult(byId('market-result'), '보석 시세', byId('market-kind').textContent);
+        return;
+      }
       if (source !== (calculator ? inventoryGems : comparedRosters)) {
         status.textContent = '결과가 바뀌었어요. 다시 저장해 주세요.';
         return;
