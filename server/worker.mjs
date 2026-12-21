@@ -14,7 +14,7 @@ export default {
     if (url.pathname === '/api/gem-prices') {
       if (request.method !== 'GET') return error('GET으로 조회해 주세요.', 405);
       try {
-        const prices = await gemPrices(env.DB);
+        const prices = await gemPrices(env.DB, { scheduled: true });
         if (prices) return Response.json(prices, { headers: { ...headers, 'Cache-Control': 'no-store' } });
       } catch (cause) {
         console.error('Gem price cache unavailable', cause instanceof Error ? cause.message : 'unknown');

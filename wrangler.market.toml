@@ -1,0 +1,13 @@
+name = "roster-gem-market"
+main = "server/market-cron.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "roster-gem-planner-data"
+database_id = "30431525-4905-4e2c-9e77-ec72fe06cff7"

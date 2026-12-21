@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { gemPrices, parseGemPrices } from '../server/gem-prices.mjs';
+import { gemPrices, parseGemPrices, refreshMarket } from '../server/gem-prices.mjs';
 import { localDatabase } from '../server/local-database.mjs';
 import { calculate, remainingGems, valueLoadout } from '../site/calculator.mjs';
 
@@ -15,6 +15,29 @@ test('4티어 겁화·작열 양쪽의 레벨별 최저가 중 작은 금액을 
   const html = marketHtml(1000);
   assert.equal(parseGemPrices(html)[10], 10000);
   assert.throws(() => parseGemPrices(html.replace('10레벨 작열', '10레벨 홍염')));
+});
+
+test('예약 수집은 조회 없이 저장하고 전날 같은 분의 겁화·작열만 비교한다', async () => {
+  const db = localDatabase();
+  const now = Date.UTC(2026, 11, 20, 23, 59, 54);
+  const day = 86400000;
+  let count = 0;
+  const fetchPage = async () => new Response(marketHtml(++count * 100));
+  await refreshMarket(db, { now, fetchPage });
+  await refreshMarket(db, { now: now + 1000, fetchPage });
+  await refreshMarket(db, { now: now + day - 51000, fetchPage });
+  const current = await gemPrices(db, { now: now + day + 10000, scheduled: true, fetchPage });
+  assert.equal(count, 2);
+  assert.equal(current.hellfire[10], 2000);
+  assert.equal(current.blaze[10], 2001);
+  assert.equal(current.yesterday.prices[10], 1000);
+  assert.equal(current.yesterday.blaze[10], 1001);
+  assert.equal(current.yesterday.checkedAt, now);
+  await refreshMarket(db, { now: now + day + 60000, fetchPage });
+  assert.equal((await gemPrices(db, { now: now + day + 60000, fetchPage })).yesterday, null);
+  const later = await gemPrices(db, { now: now + 9 * day, scheduled: true, fetchPage });
+  assert.equal(later.firstAt, now + 9 * day);
+  assert.equal(later.yesterday, null);
 });
 
 test('공개 보석 시세 데이터에서 현재 구매가만 사용하고 시세 누락 시 저장본을 보호한다', () => {

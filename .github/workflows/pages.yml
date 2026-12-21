@@ -70,4 +70,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           WRANGLER_SEND_METRICS: "false"
-        run: npx --yes wrangler@4.170.0 pages deploy site --project-name roster-gem-planner --branch main
+        run: |
+          npx --yes wrangler@4.170.0 d1 migrations apply roster-gem-planner-data --remote
+          npx --yes wrangler@4.170.0 deploy --config wrangler.market.toml
+          npx --yes wrangler@4.170.0 pages deploy site --project-name roster-gem-planner --branch main
