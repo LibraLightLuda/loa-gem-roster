@@ -1,3 +1,5 @@
+import { cachedProfile } from './profile-cache.mjs';
+
 const base = 'https://lostark.game.onstove.com/Profile/Character/';
 export const validName = /^[\p{L}\p{N}]{1,20}$/u;
 const clean = value => value.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
@@ -69,8 +71,10 @@ async function getProfile(name, fetchPage) {
   return parseProfile(await response.text());
 }
 
-export async function lookup(name, { fetchPage = fetch, deadline = Date.now() + 11000 } = {}) {
-  const selected = await getProfile(name, fetchPage);
+export async function lookup(name, { db, fetchPage = fetch, deadline = Date.now() + 11000 } = {}) {
+  const load = character => getProfile(character, fetchPage);
+  const get = db ? character => cachedProfile(db, character, load) : load;
+  const selected = await get(name);
   if (!selected) return null;
   const pending = selected.roster.filter(character => character !== selected.name);
   const unavailable = [];
@@ -79,7 +83,7 @@ export async function lookup(name, { fetchPage = fetch, deadline = Date.now() + 
     while (pending.length && Date.now() < deadline) {
       const character = pending.shift();
       try {
-        const profile = await getProfile(character, fetchPage);
+        const profile = await get(character);
         if (!profile || profile.server !== selected.server) unavailable.push(character);
         else all.push(profile);
       } catch {
