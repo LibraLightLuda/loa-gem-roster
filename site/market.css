@@ -35,6 +35,11 @@
 #market-craft h3 { font-size: 1rem; color: var(--accent-hover); }
 #market-craft p { margin-block: 6px; font-size: 1.125rem; font-weight: 700; }
 #market-craft strong { color: var(--gold); }
+#market-craft .craft-advice { color: var(--accent); font-size: .875rem; }
+.craft-table .craft-best { background: var(--surface); box-shadow: inset 3px 0 var(--accent); }
+.craft-table th small { display: block; color: var(--accent); }
+.craft-table td { height: 50px; }
+.craft-table td:nth-child(2) { white-space: nowrap; }
 @media (max-width: 660px) {
   #market-view { padding-top: 16px; }
   .market-controls { margin-top: 8px; }

@@ -4,7 +4,7 @@ import { shipmentGold, trustLine } from './mail-trust.mjs?v=1.20.0';
 import { formatTens, radiantUnits } from './inventory.mjs?v=1.18.1';
 import { gemIcon } from './gem-icon.mjs?v=1.18.0';
 import { apiBase } from './api.mjs?v=1.12.0';
-import { setupMarket } from './market.mjs?v=1.21.0';
+import { setupMarket } from './market.mjs?v=1.22.0';
 
 const byId = id => document.getElementById(id);
 const nameInput = byId('name');

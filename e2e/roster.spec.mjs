@@ -69,11 +69,12 @@ test('market tab compares matching minutes, sorts, filters and reuses the same s
   await page.route('**/api/gem-prices', route => {
     calls++;
     return route.fulfill({ json: { prices, hellfire, blaze, checkedAt,
+      previousClose: { prices, hellfire, blaze },
       yesterday: { prices: previous, hellfire: previous, blaze: previous, checkedAt: checkedAt - 86400000 } } });
   });
   await page.click('#market-link');
   const rows = page.locator('#market-rows tr');
-  await expect(rows).toHaveCount(10);
+  await expect(rows).toHaveCount(5);
   await expect(rows.first()).toContainText('10레벨작열');
   await expect(rows.first()).toContainText('+100,000 G');
   await expect(rows.nth(1)).toContainText('−12,000 G');
@@ -87,16 +88,21 @@ test('market tab compares matching minutes, sorts, filters and reuses the same s
   await page.click('[data-kind="hellfire"]');
   await expect(rows.first()).toContainText('2,018,300 G');
   await expect(page.locator('#market-craft')).toContainText('50,000 G 절약');
+  await expect(page.locator('.craft-table tbody tr')).toHaveCount(5);
+  await expect(page.locator('.craft-table tbody tr').nth(1)).toContainText('9레벨 × 3개');
+  await expect(page.locator('.craft-table tbody tr').nth(1)).toContainText('1,968,300 G');
+  await expect(page.locator('.craft-table tbody tr').nth(1)).toContainText('−50,000 G');
+  await expect(page.locator('.craft-best')).toContainText('9레벨 × 3개');
   await page.click('#market-sort');
-  await expect(rows.first()).toContainText('1레벨');
+  await expect(rows.first()).toContainText('6레벨');
   await page.click('[data-kind="blaze"]');
-  await expect(rows.nth(8)).toContainText('657,100 G');
+  await expect(rows.nth(3)).toContainText('657,100 G');
   const [file] = await Promise.all([page.waitForEvent('download'), page.click('#save-market')]);
   expect(file.suggestedFilename()).toBe('보석 시세_작열.png');
   await page.click('#compare-link');
   await expect(page.locator('#market-view')).toBeHidden();
   await page.click('#market-link');
-  await expect(rows.nth(8)).toContainText('657,100 G');
+  await expect(rows.nth(3)).toContainText('657,100 G');
   expect(calls).toBe(1);
 });
 
@@ -112,6 +118,13 @@ test('market deep link handles errors and missing history without reporting a fl
   await expect(page.locator('#market-history')).toContainText('15:15');
   await expect(page.locator('#market-status')).toContainText('마지막 저장');
   await expect(page.locator('#market-rows')).not.toContainText('보합');
+  const previous = prices.map(price => price ? price * 2 : null);
+  await page.route('**/api/gem-prices', route => route.fulfill({ json: {
+    prices, checkedAt, previousClose: { prices: previous }, yesterday: null,
+  } }));
+  await page.reload();
+  await expect(page.locator('#market-history')).toContainText('전일 마감가');
+  await expect(page.locator('#market-rows tr').first()).toContainText('▼ 50.00%');
 });
 
 async function capture(page, info, name) {

@@ -2,6 +2,7 @@ import { gemIcon } from './gem-icon.mjs?v=1.18.0';
 
 const byId = id => document.getElementById(id);
 const kinds = { prices: '최저가', hellfire: '겁화', blaze: '작열' };
+const marketLevels = [10, 9, 8, 7, 6];
 const gold = value => value.toLocaleString('ko-KR') + ' G';
 const clock = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -13,9 +14,9 @@ function text(tag, content) {
   return node;
 }
 
-function priceRow(snapshot, kind, level) {
+function priceRow(snapshot, kind, level, previous, closing) {
   const now = snapshot[kind][level];
-  const prev = snapshot.yesterday?.[kind]?.[level];
+  const prev = previous?.[kind]?.[level];
   const row = document.createElement('tr');
   const header = document.createElement('th');
   header.scope = 'row';
@@ -27,7 +28,7 @@ function priceRow(snapshot, kind, level) {
   if (kind === 'prices' && both) label.append(text('small', type === '광휘' ? '동일가' : type));
   header.append(label);
   const price = text('td', gold(now));
-  if (prev) price.append(text('small', '어제 ' + gold(prev)));
+  if (prev) price.append(text('small', (closing ? '마감 ' : '어제 ') + gold(prev)));
   const yesterday = text('td', prev ? gold(prev) : '—');
   yesterday.className = 'market-previous';
   const change = text('td', prev ? '보합' : '—');
@@ -45,15 +46,42 @@ function priceRow(snapshot, kind, level) {
 function drawCraft(prices) {
   const cost = level => prices[level] * 3 ** (10 - level);
   let best = 10;
-  for (let level = 9; level >= 1; level--) if (cost(level) < cost(best)) best = level;
+  for (const level of marketLevels) if (cost(level) < cost(best)) best = level;
   const saving = prices[10] - cost(best);
   const box = byId('market-craft');
   box.replaceChildren(text('h3', '10광휘 1개 기준 · 구매와 합성 비교'));
   const result = text('p', saving ? `${best}레벨 × ${(3 ** (10 - best)).toLocaleString('ko-KR')}개 합성` : '10레벨 1개 바로 구매');
   result.append(text('strong', gold(cost(best))));
-  box.append(result, text('small', saving
-    ? `10레벨 구매보다 ${gold(saving)} 절약 · 같은 레벨로만 합성한 예상가로 매물 수량에 따라 달라져요.`
-    : '현재 최저가 기준으로 하위 보석을 합성해도 더 저렴해지지 않아요.'));
+  const advice = text('p', saving
+    ? `10레벨 구매보다 ${gold(saving)} 절약`
+    : '6~9레벨 합성 비용이 직접 구매가 이상이에요.');
+  advice.className = 'craft-advice';
+  box.append(result, advice);
+  const table = document.createElement('table');
+  table.className = 'market-table craft-table';
+  const header = table.createTHead().insertRow();
+  for (const label of ['구매 보석', '10레벨 1개 비용', '직구매 대비']) {
+    const th = text('th', label);
+    th.scope = 'col';
+    header.append(th);
+  }
+  const body = table.createTBody();
+  for (const level of marketLevels) {
+    const row = body.insertRow();
+    const label = text('th', `${level}레벨 × ${3 ** (10 - level)}개`);
+    label.scope = 'row';
+    const total = cost(level);
+    const change = total - prices[10];
+    const difference = text('td', level === 10 ? '기준가' : change === 0 ? '동일' : (change > 0 ? '+' : '−') + gold(Math.abs(change)));
+    difference.className = change < 0 ? 'market-down' : change > 0 ? 'market-up' : '';
+    if (change) difference.append(text('small', change < 0 ? '합성 이득' : '직접 구매 이득'));
+    row.append(label, text('td', gold(total)), difference);
+    if (level === best) {
+      row.className = 'craft-best';
+      label.append(text('small', '최저 비용'));
+    }
+  }
+  box.append(table, text('small', '6~10레벨 같은 레벨 보석을 구매하는 기준이에요. 표시 최저가로 필요한 수량을 모두 살 수 있다고 가정합니다.'));
 }
 
 export function setupMarket(refresh, state) {
@@ -79,11 +107,15 @@ export function setupMarket(refresh, state) {
     }
     byId('market-kind').textContent = kinds[selected];
     byId('market-time').textContent = `${clock.format(snapshot.checkedAt)} 기준 (한국 시간) · 1분마다 갱신`;
-    const levels = Array.from({ length: 10 }, (_, index) => ascending ? index + 1 : 10 - index);
-    byId('market-rows').replaceChildren(...levels.map(level => priceRow(snapshot, selected, level)));
+    const levels = ascending ? [...marketLevels].reverse() : marketLevels;
+    const closing = !snapshot.yesterday && marketLevels.some(level => snapshot.previousClose?.[selected]?.[level] > 0);
+    const previous = snapshot.yesterday ?? snapshot.previousClose;
+    byId('market-previous-title').textContent = closing ? '전일 마감가' : '전날 같은 시각';
+    byId('market-rows').replaceChildren(...levels.map(level => priceRow(snapshot, selected, level, previous, closing)));
     const start = snapshot.firstAt + 86400000;
     byId('market-history').textContent = snapshot.yesterday
       ? `${clock.format(snapshot.yesterday.checkedAt)}에 저장한 가격과 비교했어요.`
+      : closing ? '전일 마감가(전날 마지막 수집 최저가) 기준 · 전날 동시간 기록이 쌓이면 자동 전환돼요.'
       : snapshot.firstAt && start > snapshot.checkedAt
         ? `전일 대비는 ${clock.format(start)}부터 같은 시각의 기록이 있을 때 표시돼요.`
         : '전날 같은 시각에 저장된 가격이 없어 등락을 표시할 수 없어요.';
