@@ -40,7 +40,7 @@ test('예약 수집은 조회 없이 저장하고 전날 같은 분의 겁화·�
   assert.equal(later.yesterday, null);
 });
 
-test('공개 보석 시세 데이터에서 현재 구매가만 사용하고 시세 누락 시 저장본을 보호한다', () => {
+test('공개 보석 시세에서 전일 마감가를 함께 저장하고 시세 누락 시 저장본을 보호한다', async () => {
   const quotes = Array.from({ length: 10 }, (_, index) => [
     { key: 'gem:hellfire-' + (index + 1), buyPrice: 2000 + index, previousPrice: 1 },
     { key: 'gem:blaze-' + (index + 1), buyPrice: 2008 - index, previousPrice: 2 },
@@ -48,6 +48,14 @@ test('공개 보석 시세 데이터에서 현재 구매가만 사용하고 시�
   const html = () => JSON.stringify(JSON.stringify({ gemPrices: { quotes } }));
   assert.equal(parseGemPrices(html())[1], 2000);
   assert.equal(parseGemPrices(html())[10], 1999);
+  const db = localDatabase();
+  quotes[5].previousPrice = null;
+  const stored = await gemPrices(db, { now: 60000, fetchPage: async () => new Response(html()) });
+  assert.equal(stored.yesterday, null);
+  assert.equal(stored.previousClose.prices[10], 1);
+  assert.equal(stored.previousClose.blaze[10], 2);
+  assert.equal(stored.previousClose.prices[3], null);
+  assert.equal(stored.previousClose.hellfire[3], 1);
   quotes[1].buyPrice = null;
   assert.throws(() => parseGemPrices(html()), /Incomplete/);
 });

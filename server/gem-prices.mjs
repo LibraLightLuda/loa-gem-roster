@@ -7,16 +7,27 @@ export function parseGemPrices(html) {
 
 function parseQuotes(html) {
   const levels = Array.from({ length: 11 }, () => new Map());
+  const closing = Array.from({ length: 11 }, () => new Map());
   // The market now embeds the visible gem quotes in the page's serialized data.
   const quotes = html.replaceAll('\\"', '"').match(/"gemPrices":\{"quotes":(\[[^\]]*\])/);
   if (quotes) {
-    for (const { key, buyPrice } of JSON.parse(quotes[1])) {
+    for (const { key, buyPrice, previousPrice } of JSON.parse(quotes[1])) {
       const match = /^gem:(hellfire|blaze)-(10|[1-9])$/.exec(key);
       if (!match || !Number.isSafeInteger(buyPrice) || buyPrice <= 0) continue;
       const [, type, level] = match;
       levels[Number(level)].set(type, buyPrice);
+      // The public market defines previousPrice as the previous day's last collected quote.
+      if (Number.isSafeInteger(previousPrice) && previousPrice > 0) {
+        closing[Number(level)].set(type, previousPrice);
+      }
     }
-    return quoteSet(levels);
+    const result = quoteSet(levels);
+    result.previousClose = {
+      prices: closing.map((prices, index) => index && prices.size === 2 ? Math.min(...prices.values()) : null),
+      hellfire: closing.map(prices => prices.get('hellfire') ?? null),
+      blaze: closing.map(prices => prices.get('blaze') ?? null),
+    };
+    return result;
   }
   const rows = html.matchAll(/<button\b[^>]*\btitle="(10|[1-9])레벨 (겁화|작열)의 보석 일별 시세 차트 펼치기"[^>]*>([\s\S]*?)<\/button>/g);
   for (const [, level, name, row] of rows) {
