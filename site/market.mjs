@@ -106,7 +106,7 @@ export function setupMarket(refresh, state) {
       button.setAttribute('aria-pressed', button.dataset.kind === selected);
     }
     byId('market-kind').textContent = kinds[selected];
-    byId('market-time').textContent = `${clock.format(snapshot.checkedAt)} 기준 (한국 시간) · 1분마다 갱신`;
+    byId('market-time').textContent = `${clock.format(snapshot.checkedAt)} 기준 (한국 시간) · 15분마다 갱신`;
     const levels = ascending ? [...marketLevels].reverse() : marketLevels;
     const closing = !snapshot.yesterday && marketLevels.some(level => snapshot.previousClose?.[selected]?.[level] > 0);
     const previous = snapshot.yesterday ?? snapshot.previousClose;
@@ -114,7 +114,7 @@ export function setupMarket(refresh, state) {
     byId('market-rows').replaceChildren(...levels.map(level => priceRow(snapshot, selected, level, previous, closing)));
     const start = snapshot.firstAt + 86400000;
     byId('market-history').textContent = snapshot.yesterday
-      ? `${clock.format(snapshot.yesterday.checkedAt)}에 저장한 가격과 비교했어요.`
+      ? `${clock.format(snapshot.yesterday.checkedAt)}에 저장한 가격과 비교했어요. (전날 동일 15분 구간)`
       : closing ? '전일 마감가(전날 마지막 수집 최저가) 기준 · 전날 동시간 기록이 쌓이면 자동 전환돼요.'
       : snapshot.firstAt && start > snapshot.checkedAt
         ? `전일 대비는 ${clock.format(start)}부터 같은 시각의 기록이 있을 때 표시돼요.`
@@ -122,11 +122,19 @@ export function setupMarket(refresh, state) {
     drawCraft(snapshot[selected]);
   }
   function update() {
-    clearInterval(timer);
+    clearTimeout(timer);
     if (!active || document.hidden) return;
     refresh();
     draw();
-    timer = setInterval(refresh, 60000);
+    schedule();
+  }
+  function schedule() {
+    const interval = 15 * 60000;
+    const next = Math.floor((Date.now() - 90000) / interval + 1) * interval + 90000;
+    timer = setTimeout(() => {
+      refresh(true);
+      schedule();
+    }, Math.max(1000, next - Date.now()));
   }
   byId('market-types').addEventListener('click', event => {
     if (!event.target.dataset.kind) return;

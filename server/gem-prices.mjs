@@ -1,5 +1,7 @@
 const source = 'https://loawidget.com/market';
 const minute = 60000;
+const intervalMinutes = 15;
+const interval = intervalMinutes * minute;
 
 export function parseGemPrices(html) {
   return parseQuotes(html).prices;
@@ -53,13 +55,14 @@ function quoteSet(levels) {
 
 const day = 1440;
 const bucket = time => Math.floor(time / minute);
+const quarter = time => Math.floor(time / interval) * intervalMinutes;
 
 export async function refreshMarket(db, { now = Date.now(), fetchPage = fetch } = {}) {
   const key = bucket(now);
-  // Align the lease to the minute, even if the scheduled event arrives a few seconds late.
+  // Share one refresh lease for each scheduled quarter-hour across all callers.
   const claim = await db.prepare(`INSERT INTO gem_price_cache (id, refresh_after) VALUES (1, ?)
     ON CONFLICT(id) DO UPDATE SET refresh_after = excluded.refresh_after
-    WHERE gem_price_cache.refresh_after <= ? RETURNING id`).bind((key + 1) * minute, now).first();
+    WHERE gem_price_cache.refresh_after <= ? RETURNING id`).bind((quarter(now) + intervalMinutes) * minute, now).first();
   if (!claim) return;
   const response = await fetchPage(source, { signal: AbortSignal.timeout(7000), redirect: 'manual' });
   if (!response.ok) throw new Error(`Price source returned ${response.status}`);
@@ -79,10 +82,12 @@ export async function gemPrices(db, { fetchPage = fetch, now = Date.now(), sched
     (SELECT checked_at FROM gem_price_history ORDER BY minute LIMIT 1) AS first_at
     FROM gem_price_cache c
     LEFT JOIN gem_price_history h ON h.minute = CAST(c.checked_at / 60000 AS INTEGER)
-    LEFT JOIN gem_price_history y ON y.minute = h.minute - 1440
-    WHERE c.id = 1`).first();
+    LEFT JOIN gem_price_history y ON y.minute >= (h.minute / 15) * 15 - 1440
+      AND y.minute < (h.minute / 15) * 15 - 1440 + 15
+    WHERE c.id = 1
+    ORDER BY ABS(y.minute - (h.minute - 1440)) LIMIT 1`).first();
   let cached = await read();
-  const expired = !cached?.quotes || now - cached.checked_at >= (scheduled ? 2 : 1) * minute;
+  const expired = !cached?.quotes || now - cached.checked_at >= interval + (scheduled ? 2 * minute : 0);
   if (expired && (!cached || cached.refresh_after <= now)) {
     try {
       await refreshMarket(db, { now, fetchPage });
@@ -94,7 +99,7 @@ export async function gemPrices(db, { fetchPage = fetch, now = Date.now(), sched
   if (!cached?.prices) return null;
   return {
     ...JSON.parse(cached.quotes), prices: JSON.parse(cached.prices), checkedAt: cached.checked_at,
-    stale: now - cached.checked_at >= (scheduled ? 2 : 1) * minute,
+    stale: now - cached.checked_at >= interval + (scheduled ? 2 * minute : 0),
     yesterday: cached.yesterday ? { ...JSON.parse(cached.yesterday), checkedAt: cached.yesterday_at } : null,
     firstAt: cached.first_at,
   };

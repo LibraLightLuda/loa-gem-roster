@@ -17,7 +17,7 @@ test('4티어 겁화·작열 양쪽의 레벨별 최저가 중 작은 금액을 
   assert.throws(() => parseGemPrices(html.replace('10레벨 작열', '10레벨 홍염')));
 });
 
-test('예약 수집은 조회 없이 저장하고 전날 같은 분의 겁화·작열만 비교한다', async () => {
+test('예약 수집은 조회 없이 저장하고 전날 같은 15분 구간의 겁화·작열만 비교한다', async () => {
   const db = localDatabase();
   const now = Date.UTC(2026, 11, 20, 23, 59, 54);
   const day = 86400000;
@@ -60,7 +60,7 @@ test('공개 보석 시세에서 전일 마감가를 함께 저장하고 시세 
   assert.throws(() => parseGemPrices(html()), /Incomplete/);
 });
 
-test('공유 캐시는 60초 동안 동시 요청을 합치고 실패 시 마지막 저장본을 반환', async () => {
+test('공유 캐시는 15분 동안 동시 요청을 합치고 실패 시 마지막 저장본을 반환', async () => {
   const db = localDatabase();
   let calls = 0;
   const fetchPage = async () => new Response(marketHtml(++calls * 1000));
@@ -70,12 +70,17 @@ test('공유 캐시는 60초 동안 동시 요청을 합치고 실패 시 마지
   ]);
   assert.equal(calls, 1);
   assert.equal(snapshots[0].prices[10], 10000);
-  assert.equal((await gemPrices(db, { now: 60999, fetchPage })).checkedAt, 1000);
-  assert.equal((await gemPrices(db, { now: 61000, fetchPage })).prices[10], 20000);
-  const stale = await gemPrices(db, { now: 121000, fetchPage: async () => new Response('', { status: 503 }) });
+  assert.equal((await gemPrices(db, { now: 899999, fetchPage })).checkedAt, 1000);
+  await refreshMarket(db, { now: 60000, fetchPage });
+  assert.equal(calls, 1);
+  await refreshMarket(db, { now: 901000, fetchPage });
+  assert.equal((await gemPrices(db, { now: 901000, fetchPage })).prices[10], 20000);
+  const stale = await gemPrices(db, { now: 1801000, fetchPage: async () => new Response('', { status: 503 }) });
   assert.equal(stale.stale, true);
-  assert.equal(stale.checkedAt, 61000);
+  assert.equal(stale.checkedAt, 901000);
   assert.equal(stale.prices[10], 20000);
+  assert.equal((await gemPrices(db, { now: 1810000, fetchPage })).checkedAt, 901000);
+  assert.equal(calls, 2);
 });
 
 test('장착에 필요한 재료만 빼고 잔여를 보여주며 가치는 높은 세 개만 더함', () => {

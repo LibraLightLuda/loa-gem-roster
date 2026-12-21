@@ -3,8 +3,7 @@ import { drawInventory, drawComparison, setupMode } from './charts.mjs?v=1.20.0'
 import { shipmentGold, trustLine } from './mail-trust.mjs?v=1.20.0';
 import { formatTens, radiantUnits } from './inventory.mjs?v=1.18.1';
 import { gemIcon } from './gem-icon.mjs?v=1.18.0';
-import { apiBase } from './api.mjs?v=1.12.0';
-import { setupMarket } from './market.mjs?v=1.22.0';
+import { setupMarket } from './market.mjs?v=1.23.0';
 
 const byId = id => document.getElementById(id);
 const nameInput = byId('name');
@@ -27,7 +26,8 @@ const combineForm = byId('combine-form');
 const combineName = byId('combine-name');
 const combineButton = combineForm.querySelector('button');
 const types = ['광휘', '겁화', '작열', '멸화', '홍염', '성휘'];
-const endpoint = `${apiBase}/api/roster`;
+const dataApiBase = location.origin === 'https://libralightluda.github.io' ? 'https://roster-gem-planner.pages.dev' : '';
+const endpoint = `${dataApiBase}/api/roster`;
 const demo = {
   name: '예시 원정대', server: '예시 데이터', rosterKnown: true, unavailable: [],
   characters: [
@@ -511,11 +511,10 @@ function renderGold() {
 }
 
 let lastPriceFetch = 0;
-function refreshGoldPrices() {
-  if (priceRequest || (priceSnapshot && !priceSnapshot.stale && Date.now() - lastPriceFetch < 55000)) return;
-  const base = location.origin === 'https://libralightluda.github.io' ? 'https://roster-gem-planner.pages.dev' : '';
+function refreshGoldPrices(force = false) {
+  if (priceRequest || (!force && priceSnapshot && !priceSnapshot.stale && Date.now() - lastPriceFetch < 15 * 60000)) return;
   lastPriceFetch = Date.now();
-  priceRequest = fetch(`${base}/api/gem-prices`, { signal: AbortSignal.timeout(12000) })
+  priceRequest = fetch(`${dataApiBase}/api/gem-prices`, { signal: AbortSignal.timeout(12000) })
     .then(async response => {
       if (!response.ok) throw new Error('Price source unavailable');
       const snapshot = await response.json();
