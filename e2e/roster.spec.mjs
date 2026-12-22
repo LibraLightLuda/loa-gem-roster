@@ -485,6 +485,28 @@ test('limit priority to two gems and balance nine without losing slots', async (
   await expect(page.locator('#score-number')).toHaveText('1,180');
 });
 
+test('fixed rank preserves higher gems, fills exactly the selected rank and updates purchase and transfer plans', async ({ page }, info) => {
+  await search(page, allocationBase);
+  await expect(page.locator('#scope')).toContainText(allocationBase);
+  await page.locator('#fixed-rank').selectOption('8');
+  await expect(page.locator('#result-title')).toHaveText('광휘 8레벨 고정');
+  await expect(page.locator('#coverage')).toHaveText('1 / 11');
+  await expect(page.locator('#leftover-list')).toContainText('광휘 10레벨 ×10');
+  await expect(page.locator('#score-number')).toHaveText('80');
+  await expect(page.locator('#target-rank')).toHaveValue('8');
+  await expect(page.locator('#target-ready')).toHaveText('1/11슬롯');
+  await page.locator('#combine > summary').click();
+  await combine(page, allocationDonor);
+  await expect(page.locator('#coverage')).toHaveText('6 / 11');
+  await expect(page.locator('.transfer-move')).toContainText('겁화 8레벨 ×5');
+  await expect(page.locator('.transfer-keep')).toContainText('작열 9레벨 ×1');
+  await expect(page.locator('#target-ready')).toHaveText('6/11슬롯');
+  await capture(page, info, 'fixed-rank');
+  await page.locator('#peak-mode').check();
+  await expect(page.locator('#fixed-rank')).toHaveValue('');
+  await expect(page.locator('#coverage')).toHaveText('11 / 11');
+});
+
 test('invalid lookup, manual rows, calculation and reset', async ({ page }, info) => {
   await search(page, missing);
   await expect(page.locator('#message')).toHaveText(errorMessage);

@@ -1,4 +1,4 @@
-import { addedRanks, calculate, compareSlots, contributingCharacters, gemScore, MAX_RANK, planPurchase, planRosterAllocation, planTargetPurchase, prepareInventory, rankLabel, remainingGems, SLOT_COUNT, transferRank, valueLoadout } from './calculator.mjs?v=1.18.0';
+import { addedRanks, calculate, compareSlots, contributingCharacters, gemScore, MAX_RANK, planPurchase, planRosterAllocation, planTargetPurchase, prepareInventory, rankLabel, remainingGems, SLOT_COUNT, transferRank, valueLoadout } from './calculator.mjs?v=1.24.0';
 import { drawInventory, drawComparison, setupMode } from './charts.mjs?v=1.20.0';
 import { shipmentGold, trustLine } from './mail-trust.mjs?v=1.20.0';
 import { formatTens, radiantUnits } from './inventory.mjs?v=1.18.1';
@@ -19,6 +19,7 @@ const results = byId('results');
 const peakMode = byId('peak-mode');
 const peakCount = byId('peak-count');
 const peakMinimum = byId('peak-minimum');
+const fixedRankSelect = byId('fixed-rank');
 const manual = byId('manual');
 const rows = byId('rows');
 const combine = byId('combine');
@@ -420,10 +421,11 @@ function renderTargetPreview(target, ready, needsPurchase) {
 function renderTargetPurchase() {
   if (!scoreLoadout) return;
   const target = Number(byId('target-rank').value);
-  const { slots, gems } = scoreLoadout;
-  const ready = slots.filter(rank => rank >= target).length;
+  const { slots, gems, fixedRank } = scoreLoadout;
+  const exact = !!fixedRank;
+  const ready = exact ? calculate(gems, true, false, 1, SLOT_COUNT, target).slots.filter(Boolean).length : slots.filter(rank => rank >= target).length;
   const prices = priceSnapshot?.prices;
-  const plans = planTargetPurchase(gems, target).map(plan => ({
+  const plans = planTargetPurchase(gems, target, exact).map(plan => ({
     ...plan,
     cost: prices ? plan.quantity * prices[plan.level] : null,
   }));
@@ -556,9 +558,9 @@ function renderScore(loadout, peak, minimum, priority, incomplete) {
     return;
   }
 
-  const { score, gems, baseline } = loadout;
-  const { floor, nextRank, plans } = planPurchase(gems, peak, minimum, priority);
-  if (!scoreLoadout || scoredRoster !== current) {
+  const { score, gems, baseline, fixedRank } = loadout;
+  const { floor, nextRank, plans } = planPurchase(gems, peak, minimum, priority, fixedRank);
+  if (!scoreLoadout || scoredRoster !== current || scoreLoadout.fixedRank !== fixedRank) {
     byId('target-rank').value = Math.min(MAX_RANK, nextRank);
     byId('target-more').open = false;
   }
@@ -569,7 +571,7 @@ function renderScore(loadout, peak, minimum, priority, incomplete) {
   byId('score-title').textContent = baseline ? '합산 보석 점수' : '보석 점수';
   byId('gold-title').textContent = baseline ? '합산 골드 가치 · 최대 14칸' : '골드 가치 · 최대 14칸';
   const source = current ? `${current.name} 원정대${baseline ? ` 외 ${additionalRosters.length}개` : ''}${entered.length ? ' + 직접 입력' : ''}` : '직접 입력';
-  const mode = !peak ? '균등 배분' : priority === SLOT_COUNT ? '고점 우선' : `고점 ${priority}개 우선`;
+  const mode = fixedRank ? `${rankLabel(fixedRank)} 고정` : !peak ? '균등 배분' : priority === SLOT_COUNT ? '고점 우선' : `고점 ${priority}개 우선`;
   byId('score-scope').textContent = `${source} · ${mode}${incomplete ? ' · 확인된 보석 기준' : ''}`;
   byId('score-number').textContent = formatNumber(score);
   const upgrade = byId('purchase-upgrade');
@@ -583,7 +585,7 @@ function renderScore(loadout, peak, minimum, priority, incomplete) {
   }
   byId('purchase-goal').textContent = plans.length
     ? '겁화·작열·광휘 중 한 종류로 아래 한 줄만 구매하세요.'
-    : '11슬롯을 모두 2성휘로 채울 수 있어요.';
+    : fixedRank ? `11슬롯을 모두 ${rankLabel(fixedRank)}로 채웠어요.` : '11슬롯을 모두 2성휘로 채울 수 있어요.';
   byId('purchase-options').replaceChildren(...plans.map(plan => {
     const option = document.createElement('li');
     option.className = 'purchase-option';
@@ -609,12 +611,13 @@ function render() {
   const primaryGems = primaryCharacters.flatMap(character => character.gems);
   const otherGems = additionalRosters.map(roster => roster.characters.flatMap(character => character.gems));
   const selectedLevel = primaryCharacters.find(character => character.name === current.name)?.itemLevel;
-  const peak = peakMode.checked;
+  const fixedRank = Number(fixedRankSelect.value) || 0;
+  const peak = peakMode.checked && !fixedRank;
   const minimum = Number(peakMinimum.value) || 1;
   const restricted = peak && peakMinimum.value !== '';
   const priority = Number(peakCount.value);
   byId('peak-options').hidden = !peak;
-  const loadoutFor = inventory => calculate(inventory, true, peak, minimum, priority);
+  const loadoutFor = inventory => calculate(inventory, true, peak, minimum, priority, fixedRank);
   const baseGems = [...primaryGems, ...entered];
   const gems = [...baseGems, ...otherGems.flat()];
   const { floor, slots, excluded } = loadoutFor(gems);
@@ -643,10 +646,10 @@ function render() {
   byId('inventory-count').textContent = `10광휘 ×${formatTens(radiantUnits(counts))}`;
   renderInventoryChart();
   const hint = byId('peak-hint');
-  hint.hidden = !peak;
+  hint.hidden = !peak && !fixedRank;
   const split = peak && priority < SLOT_COUNT;
   const available = filled || SLOT_COUNT;
-  hint.textContent = priority < available
+  hint.textContent = fixedRank ? `${rankLabel(fixedRank)}만 장착 · ${filled === SLOT_COUNT ? '11슬롯 충족' : `${SLOT_COUNT - filled}슬롯 부족`} · 상위 보석은 남겨요.` : priority < available
     ? `앞 ${priority}개 고점 · 나머지 ${available - priority}개 균등 배분`
     : '장착 수 유지 · 높은 등급부터 합성';
   const scope = current ? `${current.name} · ${current.server}${selectedLevel ? ` · 아이템 Lv. ${selectedLevel}` : ''}`
@@ -656,7 +659,8 @@ function render() {
     + (additionalRosters.length ? ` · ${rosters.length}개 원정대 합산` : '')
     + (incomplete ? ' · 일부 확인' : '');
   let title = '보석 장착판';
-  if (filled && peak) title = `최고 ${rankLabel(slots[0])}`;
+  if (fixedRank) title = `${rankLabel(fixedRank)} 고정`;
+  else if (filled && peak) title = `최고 ${rankLabel(slots[0])}`;
   else if (floor) title = slots[0] === floor ? `전부 ${rankLabel(floor)}` : `${rankLabel(floor)} 이상`;
   else if (filled) title = '장착 가능 보석';
   else if (current || entered.length) title = restricted
@@ -706,7 +710,7 @@ function render() {
   if (restricted) notes.push(`${rankLabel(minimum)} 미만은 합성 재료로만 사용`);
   byId('summary').textContent = notes.join('\n');
   byId('summary').hidden = !notes.length;
-  const allocations = baseline ? planRosterAllocation(baseGems, otherGems, slots) : [];
+  const allocations = baseline ? planRosterAllocation(baseGems, otherGems, slots, !!fixedRank) : [];
   const moved = allocations.flatMap(({ move }) => move);
   const primaryRemaining = baseline ? remainingGems([...baseGems, ...moved], slots) : remaining;
   byId('leftover-label').textContent = baseline ? '내 원정대 잔여 (이동 후)' : '남은 보석';
@@ -723,7 +727,7 @@ function render() {
     }
   }
   renderContribution(baseline, { slots, score, counts, remaining }, changes, allocations, rosterImpacts);
-  renderScore({ slots, score, remaining, gems, baseline, allocations }, peak, minimum, priority, incomplete);
+  renderScore({ slots, score, remaining, gems, baseline, allocations, fixedRank }, peak, minimum, priority, incomplete);
   renderCombinedRosters();
   const displayed = contributingCharacters(primaryCharacters, legacyUsed);
   byId('breakdown').hidden = !displayed.length;
@@ -1088,7 +1092,15 @@ byId('reset').addEventListener('click', () => {
   byId('manual-controls').hidden = true;
   render();
 });
-peakMode.addEventListener('change', render);
+peakMode.addEventListener('change', () => {
+  if (peakMode.checked) fixedRankSelect.value = '';
+  render();
+});
+for (let rank = 1; rank <= MAX_RANK; rank++) fixedRankSelect.add(new Option(rankLabel(rank), rank));
+fixedRankSelect.addEventListener('change', () => {
+  if (fixedRankSelect.value) peakMode.checked = false;
+  render();
+});
 byId('favorite-current').addEventListener('click', () => {
   if (current && current !== demo) toggleFavorite(current.name);
 });
@@ -1117,7 +1129,7 @@ for (const view of ['calculator', 'compare', 'market']) {
     const calculator = view === 'calculator';
     const source = calculator ? inventoryGems : comparedRosters;
     try {
-      const [{ saveResult }] = await Promise.all([import('./save-result.mjs?v=1.19.0'), priceRequest]);
+      const [{ saveResult }] = await Promise.all([import('./save-result.mjs?v=1.24.0'), priceRequest]);
       if (view === 'market') {
         await saveResult(byId('market-result'), '보석 시세', byId('market-kind').textContent);
         return;

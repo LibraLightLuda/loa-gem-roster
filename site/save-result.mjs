@@ -28,7 +28,13 @@ function snapshot(result, title) {
     select.replaceWith(value);
   }
   const peak = copy.querySelector('#peak-mode');
-  if (peak) peak.parentElement.textContent = peak.checked ? '고점 우선' : '균등 배분';
+  if (peak) {
+    if (result.querySelector('#fixed-rank')?.value) peak.parentElement.remove();
+    else {
+      peak.parentElement.textContent = peak.checked ? '고점 우선' : '균등 배분';
+      copy.querySelector('.fixed-option')?.remove();
+    }
+  }
   copy.querySelectorAll('#combine, #roster-scroll-help, [hidden], details:not([open]), button, .save-status')
     .forEach(node => node.remove());
   return page;

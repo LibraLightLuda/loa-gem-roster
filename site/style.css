@@ -192,6 +192,11 @@ h1 { font-size: clamp(1.875rem, 4.2vw, 3.25rem); line-height: 1.24; letter-spaci
   #compare-mode { width: 100%; }
 }
 #peak-options { display: flex; gap: 16px; }
+.fixed-option select { max-width: 100%; }
+@media (max-width: 660px) {
+  .fixed-option { order: 2; flex-basis: 100%; }
+  .fixed-option select { flex: 1; }
+}
 #peak-hint { margin-top: 4px; color: var(--secondary); font-size: .875rem; word-break: keep-all; }
 .slot.priority { position: relative; }
 .slot.priority::before {
