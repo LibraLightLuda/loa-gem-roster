@@ -7,3 +7,7 @@ binding = "DB"
 database_name = "roster-gem-planner-data"
 database_id = "30431525-4905-4e2c-9e77-ec72fe06cff7"
 migrations_dir = "drizzle"
+
+[[services]]
+binding = "PROFILE_SERVICE"
+service = "roster-gem-profile"

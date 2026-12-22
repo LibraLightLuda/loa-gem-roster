@@ -29,7 +29,7 @@ Node.js 22 이상에서 `npm test`로 검증하고 `npm start`로 로컬 사이�
 
 Cloudflare의 `roster-gem-market` 예약 Worker가 매시 0·15·30·45분에 로아위젯 공개 시세를 확인해 D1에 7일간 보관합니다. 전일 대비는 전날 동일 15분 구간에서 가장 가까운 기록과 비교합니다. 동시간 기록이 없으면 로아위젯의 전일 마감가를 사용하고 비교 기준을 표시합니다. 두 기록 모두 없으면 등락은 —로 표시합니다. 마지막 갱신에서 17분 이상 지나면 API에서도 갱신을 시도하며, 예약 작업과 방문자가 15분 구간당 한 번의 원본 조회를 공유합니다. 수집에 실패하면 마지막 기록과 지연 안내를 표시합니다.
 
-전투정보실은 캐릭터별 조회 결과를 D1에 15분간 저장합니다. 다른 원정대 검색이나 비교에서도 같은 캐릭터의 결과를 재사용하며, 동시에 요청되면 먼저 시작한 조회의 결과를 기다립니다. 없는 캐릭터와 일시적인 조회 실패도 같은 기간에 재호출하지 않습니다. 만료된 캐시 항목은 예약 Worker가 삭제합니다.
+전투정보실은 내부 `roster-gem-profile` Worker에서 캐릭터별로 처리하고 조회 결과를 D1에 15분간 저장합니다. Pages는 Service binding으로 캐릭터 데이터를 받아 원정대를 구성합니다. 다른 원정대 검색이나 비교에서도 같은 캐릭터의 결과를 재사용하며, 동시에 요청되면 먼저 시작한 조회의 결과를 기다립니다. 없는 캐릭터는 15분, 일시적인 조회 실패는 1분간 재호출하지 않습니다. 만료된 캐시 항목은 예약 Worker가 삭제합니다.
 
 ## Cloudflare Pages 배포
 
@@ -43,6 +43,7 @@ PowerShell에서 직접 배포할 때는 프로젝트 폴더에서 다음 명령
 npm test
 npx wrangler d1 migrations apply roster-gem-planner-data --remote
 npx wrangler deploy --config wrangler.market.toml
+npx wrangler deploy --config wrangler.profile.toml
 npx wrangler pages deploy site --project-name roster-gem-planner --branch main
 ```
 

@@ -62,7 +62,7 @@ export function parseProfile(html) {
     rosterKnown: Boolean(roster && characters.length), gems, excluded, unknown, unsupported };
 }
 
-async function getProfile(name, fetchPage) {
+export async function getProfile(name, fetchPage = fetch) {
   const response = await fetchPage(base + encodeURIComponent(name), {
     headers: { Accept: 'text/html' }, redirect: 'manual', signal: AbortSignal.timeout(4800),
   });
@@ -71,9 +71,9 @@ async function getProfile(name, fetchPage) {
   return parseProfile(await response.text());
 }
 
-export async function lookup(name, { db, fetchPage = fetch, deadline = Date.now() + 11000 } = {}) {
+export async function lookup(name, { db, fetchPage = fetch, loadProfile, deadline = Date.now() + 16000 } = {}) {
   const load = character => getProfile(character, fetchPage);
-  const get = db ? character => cachedProfile(db, character, load) : load;
+  const get = loadProfile ?? (db ? character => cachedProfile(db, character, load) : load);
   const selected = await get(name);
   if (!selected) return null;
   const pending = selected.roster.filter(character => character !== selected.name);

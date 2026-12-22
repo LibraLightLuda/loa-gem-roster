@@ -833,6 +833,9 @@ async function fetchRoster(name, request) {
   refreshGoldPrices();
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(23000)]);
   const response = await fetch(`${endpoint}?${new URLSearchParams({ name, v: '2' })}`, { signal });
+  if (!response.ok && !response.headers.get('content-type')?.includes('application/json')) {
+    throw new Error('조회 서버가 일시적으로 과부하 상태입니다. 잠시 뒤 다시 시도해 주세요.');
+  }
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || '검색에 실패했습니다.');
   return data;

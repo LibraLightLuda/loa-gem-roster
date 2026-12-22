@@ -42,7 +42,7 @@ test('같은 원정대의 다른 닉네임으로 재검색해도 원본 프로�
   assert.equal(second.name, names[1]);
 });
 
-test('없는 닉네임과 실패한 원본도 15분 동안 중복 요청하지 않는다', async () => {
+test('없는 닉네임과 일시 장애도 반복 호출하지 않고 장애는 1분 후 재시도한다', async () => {
   const db = localDatabase();
   let calls = 0;
   const missing = async () => { calls++; return null; };
@@ -52,4 +52,15 @@ test('없는 닉네임과 실패한 원본도 15분 동안 중복 요청하지 �
   await assert.rejects(cachedProfile(db, '실패', failed));
   await assert.rejects(cachedProfile(db, '실패', failed));
   assert.equal(calls, 2);
+});
+
+test('이전 Worker가 중단되어 남은 pending 캐시를 다시 조회할 수 있다', async () => {
+  const db = localDatabase();
+  const now = Date.now();
+  await db.prepare("INSERT INTO profile_cache (name, expires_at, status) VALUES (?, ?, 'pending')")
+    .bind('테스트', now + PROFILE_TTL).run();
+  assert.deepEqual(await cachedProfile(db, '테스트', async name => ({ name }), { now }), { name: '테스트' });
+  const row = await db.prepare('SELECT status, expires_at FROM profile_cache WHERE name = ?').bind('테스트').first();
+  assert.equal(row.status, 'ready');
+  assert.equal(row.expires_at, now + PROFILE_TTL);
 });

@@ -73,4 +73,5 @@ jobs:
         run: |
           npx --yes wrangler@4.170.0 d1 migrations apply roster-gem-planner-data --remote
           npx --yes wrangler@4.170.0 deploy --config wrangler.market.toml
+          npx --yes wrangler@4.170.0 deploy --config wrangler.profile.toml
           npx --yes wrangler@4.170.0 pages deploy site --project-name roster-gem-planner --branch main

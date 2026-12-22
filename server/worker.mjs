@@ -26,7 +26,14 @@ export default {
     const name = (url.searchParams.get('name') ?? '').trim().normalize('NFC');
     if (!validName.test(name)) return error('한글, 영문 또는 숫자로 닉네임을 입력해 주세요.', 400);
     try {
-      const roster = await lookup(name, { db: env.DB });
+      const loadProfile = env.PROFILE_SERVICE ? async character => {
+        const profileUrl = new URL('https://profile.internal/');
+        profileUrl.searchParams.set('name', character);
+        const result = await env.PROFILE_SERVICE.fetch(profileUrl.href);
+        if (!result.ok) throw new Error(`Character service HTTP ${result.status}`);
+        return result.json();
+      } : undefined;
+      const roster = await lookup(name, { db: env.DB, loadProfile });
       if (!roster) return error('캐릭터를 찾을 수 없습니다. 닉네임을 확인해 주세요.', 404);
       if (roster.unsupported) return error('전투정보실 보석 형식이 바뀌었거나 보석 공유가 감지되었습니다. 중복 합산을 막기 위해 자동 계산을 잠시 멈췄습니다. 직접 입력으로 계산할 수 있습니다.', 503);
       return Response.json(roster, {
