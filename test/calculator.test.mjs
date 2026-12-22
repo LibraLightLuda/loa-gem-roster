@@ -3,6 +3,38 @@ import test from 'node:test';
 import { addedRanks, calculate, compareSlots, contributingCharacters, gemScore, planPurchase, planRosterAllocation, planRosterTransfer, planTargetPurchase, prepareInventory, remainingGems } from '../site/calculator.mjs';
 import { parseProfile } from '../server/profile.mjs';
 
+test('등급 고정은 상위 보석을 남기고 선택 등급을 만들 수 있는 만큼만 채운다', () => {
+  const gems = [
+    { type: '광휘', level: 10, quantity: 2 },
+    { type: '광휘', level: 8, quantity: 5 },
+    { type: '광휘', level: 7, quantity: 20 },
+  ];
+  const fixed = rank => calculate(gems, true, false, 1, 11, rank).slots;
+  assert.deepEqual(fixed(8), Array(11).fill(8));
+  assert.deepEqual(remainingGems(gems, fixed(8)), [{ rank: 10, count: 2 }, { rank: 7, count: 2 }]);
+  assert.deepEqual(fixed(9), [9, 9, 9, ...Array(8).fill(0)]);
+  assert.deepEqual(remainingGems(gems, fixed(9)), [{ rank: 10, count: 2 }, { rank: 7, count: 8 }]);
+  assert.deepEqual(planPurchase(gems, false, 1, 11, 8).plans, []);
+  assert.deepEqual(planPurchase(gems, false, 1, 11, 1).plans.map(p => p.quantity), [1]);
+});
+
+test('고정 등급의 이동 보석, 빈 슬롯 구매 및 성휘 합성은 정확한 등급을 목표로 한다', () => {
+  const base = [{ type: '광휘', level: 8, quantity: 2 }, { type: '광휘', level: 10, quantity: 10 }];
+  const donor = [{ type: '광휘', level: 9, quantity: 2 }, { type: '광휘', level: 7, quantity: 4 }];
+  const slots = calculate([...base, ...donor], true, false, 1, 11, 8).slots;
+  assert.deepEqual(slots, [8, 8, 8, ...Array(8).fill(0)]);
+  assert.deepEqual(planRosterAllocation(base, [donor], slots, true)[0], {
+    move: [{ type: '광휘', level: 7, quantity: 3 }],
+    keep: [{ type: '광휘', level: 9, quantity: 2 }, { type: '광휘', level: 7, quantity: 1 }],
+  });
+  assert.equal(planTargetPurchase(base, 8, true).find(p => p.level === 8).quantity, 9);
+  assert.equal(planPurchase(base, false, 1, 11, 8).plans.find(p => p.level === 8).gain, 80);
+  const star = [{ type: '광휘', level: 10, quantity: 7 }, { type: '성휘', level: 2 }];
+  const fixed = calculate(star, true, false, 1, 11, 11).slots;
+  assert.deepEqual(fixed, [11, 11, ...Array(9).fill(0)]);
+  assert.deepEqual(remainingGems(star, fixed), [{ rank: 12, count: 1 }, { rank: 10, count: 1 }]);
+});
+
 test('성휘 1레벨로 11자리를 확보한 뒤 남는 광휘 10레벨로 성휘 2레벨 합성', () => {
   const gems = quantity => [{ type: '겁화', level: 10, quantity }];
   assert.equal(calculate(gems(32)).floor, 10);

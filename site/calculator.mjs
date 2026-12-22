@@ -59,20 +59,28 @@ export function addedRanks(before, after) {
   }).reverse();
 }
 
-function fits(counts, target) {
+function fits(counts, target, exact = false) {
   const needs = Array(MAX_RANK + 1).fill(0);
   for (const rank of target) needs[rank]++;
   let carry = 0;
   for (let rank = 1; rank <= MAX_RANK; rank++) {
     const available = counts[rank] + carry - needs[rank];
+    if (exact && available < 0) return false;
     // A deficit is filled by higher gems. Only surplus can be fused forward.
     carry = available < 0 ? available : Math.floor(available / (rank === 11 ? 2 : 3));
   }
   return carry >= 0;
 }
 
-export function calculate(gems, fuseLegacy = true, peak = false, minimumRank = 1, peakCount = SLOT_COUNT) {
+export function calculate(gems, fuseLegacy = true, peak = false, minimumRank = 1, peakCount = SLOT_COUNT, fixedRank = 0) {
   const { counts, excluded } = prepareInventory(gems, fuseLegacy);
+  if (fixedRank) {
+    if (!Number.isInteger(fixedRank) || fixedRank < 1 || fixedRank > MAX_RANK) throw new RangeError('Invalid fixed rank');
+    let filled = SLOT_COUNT;
+    while (filled && !fits(counts, Array(filled).fill(fixedRank), true)) filled--;
+    const slots = Array(SLOT_COUNT).fill(0).fill(fixedRank, 0, filled);
+    return { floor: slots[SLOT_COUNT - 1], slots, excluded };
+  }
   const minimum = peak ? minimumRank : 1;
   if (!Number.isInteger(minimum) || minimum < 1 || minimum > MAX_RANK) throw new RangeError('Invalid minimum rank');
   if (peak && (!Number.isInteger(peakCount) || peakCount < 1 || peakCount > SLOT_COUNT)) throw new RangeError('Invalid peak count');
@@ -103,7 +111,7 @@ export function calculate(gems, fuseLegacy = true, peak = false, minimumRank = 1
 const rankScores = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 115];
 export const gemScore = slots => slots.reduce((total, rank) => total + rankScores[rank], 0);
 
-export function planRosterAllocation(baseGems, rosterGems, slots) {
+export function planRosterAllocation(baseGems, rosterGems, slots, exact = false) {
   const sources = rosterGems.map(gems => gems.map(gem => ({ ...gem, quantity: gem.quantity ?? 1 })));
   const stock = sources.flat();
   // Prefer using what is already owned, then larger gems and earlier added rosters.
@@ -114,7 +122,7 @@ export function planRosterAllocation(baseGems, rosterGems, slots) {
     let high = gem.quantity;
     while (low < high) {
       gem.quantity = Math.floor((low + high) / 2);
-      if (fits(prepareInventory([...baseGems, ...stock]).counts, slots)) high = gem.quantity;
+      if (fits(prepareInventory([...baseGems, ...stock]).counts, slots, exact)) high = gem.quantity;
       else low = gem.quantity + 1;
     }
     gem.quantity = low;
@@ -173,11 +181,11 @@ export function valueLoadout(slots, remaining, prices) {
   return { equipped: gold(slots), spare: gold(spareSlots), spareSlots };
 }
 
-export function planTargetPurchase(gems, rank) {
+export function planTargetPurchase(gems, rank, exact = false) {
   if (!Number.isInteger(rank) || rank < 1 || rank > MAX_RANK) throw new RangeError('Invalid target rank');
   const { counts } = prepareInventory(gems);
   const target = Array(SLOT_COUNT).fill(rank);
-  if (fits(counts, target)) return [];
+  if (fits(counts, target, exact)) return [];
 
   const plans = [];
   for (let level = Math.min(10, rank); level >= 1; level--) {
@@ -189,7 +197,7 @@ export function planTargetPurchase(gems, rank) {
     while (low < high) {
       const quantity = Math.floor((low + high) / 2);
       stock[level] = counts[level] + quantity;
-      if (fits(stock, target)) high = quantity;
+      if (fits(stock, target, exact)) high = quantity;
       else low = quantity + 1;
     }
     plans.push({ level, quantity: low });
@@ -197,12 +205,12 @@ export function planTargetPurchase(gems, rank) {
   return plans;
 }
 
-export function planPurchase(gems, peak = false, minimumRank = 1, peakCount = SLOT_COUNT) {
-  const { slots, floor } = calculate(gems, true, peak, minimumRank, peakCount);
+export function planPurchase(gems, peak = false, minimumRank = 1, peakCount = SLOT_COUNT, fixedRank = 0) {
+  const { slots, floor } = calculate(gems, true, peak, minimumRank, peakCount, fixedRank);
   const score = gemScore(slots);
   const plans = [];
-  const nextRank = floor ? floor + 1 : peak ? minimumRank : 1;
-  if (floor === MAX_RANK) return { slots, score, floor, nextRank, plans };
+  const nextRank = fixedRank || (floor ? floor + 1 : peak ? minimumRank : 1);
+  if (floor === MAX_RANK || (fixedRank && floor)) return { slots, score, floor, nextRank, plans };
 
   const counts = prepareInventory(gems).counts;
   // Lift one weakest slot at a time while reserving the other slots.
@@ -210,16 +218,16 @@ export function planPurchase(gems, peak = false, minimumRank = 1, peakCount = SL
   target[target.indexOf(floor)] = nextRank;
   const directLevel = Math.min(10, nextRank);
   const preferredLevel = Math.min(10, slots.findLast(Boolean) ?? 10);
-  const levels = nextRank > 1 ? [directLevel - 1, directLevel] : [...new Set([1, preferredLevel])];
+  const levels = nextRank > 1 ? [directLevel - 1, directLevel] : fixedRank ? [1] : [...new Set([1, preferredLevel])];
   for (const level of levels) {
     let quantity = 1;
     const stock = counts.slice();
     stock[level]++;
-    while (!fits(stock, target)) {
+    while (!fits(stock, target, !!fixedRank)) {
       stock[level]++;
       quantity++;
     }
-    const projected = calculate([...gems, { type: '광휘', level, quantity }], true, peak, minimumRank, peakCount).slots;
+    const projected = calculate([...gems, { type: '광휘', level, quantity }], true, peak, minimumRank, peakCount, fixedRank).slots;
     const projectedScore = gemScore(projected);
     plans.push({ level, quantity, slots: projected, score: projectedScore, gain: projectedScore - score });
   }
