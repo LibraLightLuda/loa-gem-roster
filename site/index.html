@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d0d10">
-  <meta name="description" content="로스트아크 캐릭터 닉네임으로 원정대 장착 보석을 찾아 2부 이관 후의 조합, 보석 점수, 구매 계획을 확인하세요.">
+  <meta name="description" content="로스트아크 캐릭터 닉네임으로 원정대 장착 보석을 찾아 공용 11슬롯의 조합, 보석 점수, 구매 계획을 확인하세요.">
   <title>내 원정대 보석으로 어디까지 채울까? · 원정대 보석실</title>
   <link rel="icon" href="./assets/loa/radiant-10.png" type="image/png">
-  <link rel="stylesheet" href="./style.css?v=1.24.0">
+  <link rel="stylesheet" href="./style.css?v=1.25.0">
   <link rel="stylesheet" href="./charts.css?v=1.20.0">
   <link rel="stylesheet" href="./market.css?v=1.22.0">
 </head>
@@ -25,7 +25,7 @@
     <div id="calculator-view">
     <section class="hero" aria-labelledby="title">
       <div class="hero-copy">
-        <p class="eyebrow">로스트아크 · 2부 보석 이관</p>
+        <p class="eyebrow">로스트아크 · 원정대 공용 보석</p>
         <h1 id="title">내 원정대 보석으로 <br>어디까지 채울까?</h1>
       </div>
       <div class="hero-search">
@@ -75,16 +75,17 @@
           <h3 id="gold-title">골드 가치 · 최대 14칸</h3>
           <p class="gold-total"><img src="./assets/loa/gold.png" alt="" width="24" height="24"><strong id="gold-total" role="status">시세 확인 중</strong></p>
           <p id="gold-trust"></p>
+          <p id="legacy-price" class="score-detail" hidden>이관 전 겁화·작열 기준 추정치</p>
         </section>
         <details class="score-rules valuation">
           <summary>점수·시세 기준 <span id="gold-updated"></span></summary>
           <p id="score-scope"></p>
-          <p class="score-detail">장착 11칸 합산 · 빈칸 0점 · 광휘 레벨당 10점 · 1성휘 110점 · 2성휘 115점</p>
+          <p class="score-detail">장착 11칸 합산 · 빈칸 0점 · 광휘 레벨당 10점 · 성휘 11레벨 110점 · 12레벨 115점</p>
           <p class="score-detail">골드 가치에는 장착 11칸과 남은 보석 중 상위 3개까지 포함해요.</p>
           <p class="score-detail">우편 신뢰도는 표시된 골드를 다른 원정대에 보낼 때의 예상 소모량이에요. 1 G당 신뢰도 1로 계산하며, 실제 보석 발송 시에는 거래소 시세에 따라 달라질 수 있어요. 추가 수수료는 제외합니다.</p>
-          <p class="score-detail">보유 분석과 원정대 비교는 전체 보석을 10광휘로 환산해요. 9광휘 3개 또는 8광휘 9개가 10광휘 1개이며, 1성휘는 3개, 2성휘는 6개입니다. 환산 골드는 반올림 전 수량에 10레벨 시세를 곱해요.</p>
+          <p class="score-detail">보유 분석과 원정대 비교는 전체 보석을 10광휘로 환산해요. 9광휘 3개 또는 8광휘 9개가 10광휘 1개이며, 성휘 11레벨은 3개, 12레벨은 6개입니다. 환산 골드는 반올림 전 수량에 10레벨 시세를 곱해요.</p>
           <p id="gold-breakdown" class="score-detail" hidden></p>
-          <p class="score-detail">광휘는 같은 레벨의 4티어 겁화·작열 중 즉시구매 최저가를 적용합니다. 멸화·홍염은 이관 후 레벨의 4티어 시세로 계산합니다. 1성휘와 2성휘는 각각 10레벨 보석 3개와 6개의 가치로 환산합니다.</p>
+          <p class="score-detail">광휘 시세가 없으면 이관 전 겁화·작열의 같은 레벨 최저가로 추정합니다. 멸화·홍염은 이관 후 레벨의 4티어 시세로 계산합니다. 성휘 11레벨과 12레벨은 각각 10레벨 보석 3개와 6개의 가치로 환산합니다.</p>
           <a class="gold-source" href="https://loawidget.com/market" target="_blank" rel="noopener">로아위젯 공개 시세 ↗</a>
         </details>
       </section>
@@ -146,7 +147,7 @@
         </details>
       </section>
       <details id="purchase-tools" class="disclosure purchase-tools" hidden>
-        <summary><img class="gem-icon" src="./assets/loa/damage-10.png" alt="" width="24" height="24">추천 구매와 목표 보석 계산</summary>
+        <summary><img class="gem-icon" src="./assets/loa/radiant-10.png" alt="" width="24" height="24">추천 구매와 목표 보석 계산</summary>
         <div class="purchase-content">
           <div class="purchase-plan">
             <h3>한 칸 올리기</h3>
@@ -167,7 +168,7 @@
                   <option value="9">광휘 9레벨</option><option value="10" selected>광휘 10레벨</option>
                 </optgroup>
                 <optgroup label="성휘">
-                  <option value="11">성휘 1레벨</option><option value="12">성휘 2레벨</option>
+                  <option value="11">성휘 11레벨</option><option value="12">성휘 12레벨</option>
                 </optgroup>
               </select>
             </div>
@@ -199,7 +200,7 @@
       </details>
       <details id="breakdown" class="disclosure" hidden>
         <summary id="breakdown-title">원정대 집계 <span id="totals"></span></summary>
-        <p class="score-detail">처음 검색한 캐릭터와 같은 서버의 공개 장착 보석만 표시해요.</p>
+        <p class="score-detail">처음 검색한 원정대의 공개 장착 보석만 표시해요.</p>
         <p id="roster-scroll-help" class="score-detail" hidden>↔ 좌우로 밀어 보기</p>
         <div id="roster-scroll" class="roster-scroll" role="region" aria-labelledby="breakdown-title">
           <table id="roster-list" class="roster-table">
@@ -213,7 +214,7 @@
     </section>
 
     <details class="manual disclosure" id="manual"><summary>보석 직접 입력</summary>
-      <p>이미 집계된 보석은 빼고 거래 가능한 보석만 추가하세요.</p>
+      <p>미장착 보석만 추가하세요. 이관 전 겁화·작열은 같은 레벨의 광휘로 계산해요.</p>
       <form id="manual-form">
         <div class="manual-column-labels" aria-hidden="true"><span></span><span>종류</span><span>레벨</span><span>수량</span></div>
         <div id="rows"></div>
@@ -267,7 +268,7 @@
         </table>
         <p id="market-history"></p>
         <div id="market-craft"></div>
-        <p class="market-source">4티어 겁화·작열 기준 · 광휘는 같은 레벨의 최저가로 환산해요. <a href="https://loawidget.com/market" target="_blank" rel="noopener">로아위젯 시세 ↗</a></p>
+        <p class="market-source"><span id="market-basis"></span> <a href="https://loawidget.com/market" target="_blank" rel="noopener">로아위젯 시세 ↗</a></p>
       </div>
     </section>
     <section class="rules" id="rules" aria-labelledby="rules-title">
@@ -284,12 +285,23 @@
           </div>
           <span class="diagram-arrow" aria-hidden="true">→</span>
           <div class="diagram-step">
-            <div class="diagram-jewel diagram-star" aria-hidden="true">✦</div>
-            <span>성휘 1레벨 <b>×1</b></span>
+            <div class="diagram-jewel diagram-star" aria-hidden="true"><img src="./assets/loa/star-11.png" alt="" width="64" height="64"></div>
+            <span>성휘 11레벨 <b>×1</b></span>
+          </div>
+        </div>
+        <div class="transfer-diagram">
+          <div class="diagram-step">
+            <div class="diagram-jewel diagram-materials" aria-hidden="true"><img src="./assets/loa/star-11.png" alt="" width="64" height="64"><img src="./assets/loa/star-11.png" alt="" width="64" height="64"></div>
+            <span>성휘 11레벨 <b>×2</b></span>
+          </div>
+          <span class="diagram-arrow" aria-hidden="true">→</span>
+          <div class="diagram-step">
+            <div class="diagram-jewel diagram-star" aria-hidden="true"><img src="./assets/loa/star-12.png" alt="" width="64" height="64"></div>
+            <span>성휘 12레벨 <b>×1</b></span>
           </div>
         </div>
       </figure>
-      <a class="rules-notice" href="https://lostark.game.onstove.com/News/Notice/Views/13608" target="_blank" rel="noopener">
+      <a class="rules-notice" href="https://lostark.game.onstove.com/News/Notice/Views/13623" target="_blank" rel="noopener">
         <h2 id="rules-title">2부 변환 규칙</h2>
         <span>공식 공지 보기 <span aria-hidden="true">↗</span></span>
       </a>
@@ -302,7 +314,7 @@
       <span>오늘 <b data-today></b></span><span>누적 <b data-total></b></span>
     </span>
   </footer>
-  <script src="./app.mjs?v=1.24.0" type="module"></script>
+  <script src="./app.mjs?v=1.25.0" type="module"></script>
   <script src="./visitor-counter.mjs?v=1.12.0" type="module"></script>
   <script type="module" src="./apphub-visits.js"></script>
 </body>

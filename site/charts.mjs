@@ -1,6 +1,6 @@
-import { formatTens, gemTypes, inventoryStats, levelName } from './inventory.mjs?v=1.18.1';
-import { gemIcon } from './gem-icon.mjs?v=1.18.0';
-import { trustLine } from './mail-trust.mjs?v=1.20.0';
+import { formatTens, gemTypes, inventoryStats, levelName } from './inventory.mjs?v=1.25.0';
+import { gemIcon } from './gem-icon.mjs?v=1.25.0';
+import { trustLine } from './mail-trust.mjs?v=1.25.0';
 
 const number = value => value.toLocaleString('ko-KR');
 const palette = ['#b6a4ff', '#6cd3ff', '#ffbf75', '#f58dac', '#7b94ff', '#da95ff', '#96cdc5', '#aec2dc', '#dfda8a', '#e59777', '#ad90c6', '#a5abbf'];
@@ -15,7 +15,7 @@ function element(tag, className, text) {
 export function setupMode(select, render) {
   select.add(new Option('원본 전체', 'all'));
   select.add(new Option('광휘 환산', 'converted'));
-  for (const type of gemTypes) select.add(new Option(`${type}만`, type));
+  for (const type of gemTypes) select.add(new Option(`${type}만${['광휘', '성휘'].includes(type) ? '' : ' (이관 전)'}`, type));
   select.addEventListener('change', render);
 }
 
@@ -31,6 +31,7 @@ function note(stats, mode, snapshot, pending) {
     });
     parts.push(`10광휘 1개당 ${number(snapshot.prices[10])} G · ${time} ${snapshot.stale ? '저장 시세' : '시세'}`);
     parts.push('우편 신뢰도는 1 G당 1로 추정하며 실제 소모량은 시세에 따라 달라질 수 있어요.');
+    if (snapshot.hellfire) parts.push('이관 전 겁화·작열 가격 기준 추정치');
   } else parts.push(pending ? '시세 확인 중' : '시세 확인 불가');
   if (stats.some(data => data.bound)) parts.push('귀속 광휘 8레벨은 이관·시세 계산 시 7레벨로 환산');
   if (stats.some(data => data.excluded)) parts.push('합성 후 남은 1~2레벨 멸화·홍염은 환산 수량과 골드에서 제외');
@@ -65,7 +66,7 @@ function composition(stats, mode) {
     const row = element('li');
     row.style.setProperty('--slice', color);
     const label = element('span', 'legend-label', name);
-    if (mode === 'all') label.prepend(gemIcon(name, 10));
+    if (mode === 'all') label.prepend(gemIcon(name, name === '성휘' ? 12 : 10));
     row.append(label, element('b', '', `${number(count)}개`),
       element('small', '', `${Number((100 * count / stats.total).toFixed(1))}%`));
     legend.append(row);
@@ -113,7 +114,7 @@ function duelRow(label, a, b, max, unit = '개', format = number) {
   const difference = known && a !== b ? `${leader} +${format(Math.abs(a - b))}${unit}` : known ? '동일' : '시세 미확인';
   const middle = element('div', 'duel-label');
   const title = element('b', '', label);
-  if (gemTypes.includes(label)) title.prepend(gemIcon(label, 10));
+  if (gemTypes.includes(label)) title.prepend(gemIcon(label, label === '성휘' ? 12 : 10));
   middle.append(title, element('small', a === b ? '' : 'side-' + leader.toLowerCase(), difference));
   for (const [side, value] of [['a', a], ['b', b]]) {
     if (side === 'b') row.append(middle);
@@ -129,6 +130,7 @@ function duelRow(label, a, b, max, unit = '개', format = number) {
 function rosterCaption(roster, side) {
   const caption = element('div', 'roster-caption side-' + side);
   const info = [roster.server];
+  if (roster.shared) info.push('원정대 공용');
   if (!roster.rosterKnown) info.push('검색 캐릭터만');
   if (roster.unavailable.length) info.push(`${roster.unavailable.length}명 조회 실패`);
   const unknown = roster.characters.reduce((sum, character) => sum + character.unknown, 0);

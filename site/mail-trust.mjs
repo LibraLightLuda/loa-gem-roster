@@ -1,4 +1,4 @@
-import { rankGold, transferRank } from './calculator.mjs?v=1.18.0';
+import { rankGold, transferRank } from './calculator.mjs?v=1.25.0';
 
 // Estimate at the gold-mail rate. Item-specific trust is not in the price feed.
 const TRUST_PER_GOLD = 1;

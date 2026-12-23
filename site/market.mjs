@@ -1,4 +1,4 @@
-import { gemIcon } from './gem-icon.mjs?v=1.18.0';
+import { gemIcon } from './gem-icon.mjs?v=1.25.0';
 
 const byId = id => document.getElementById(id);
 const kinds = { prices: '최저가', hellfire: '겁화', blaze: '작열' };
@@ -99,13 +99,18 @@ export function setupMarket(refresh, state) {
       status.textContent = pending ? '시세를 불러오고 있어요.' : '시세를 불러오지 못했어요.';
       return;
     }
-    status.textContent = snapshot.stale ? '갱신이 지연되어 마지막 저장 시세를 표시해요.' : '';
+    const radiant = snapshot.kind === 'radiant';
+    const legacy = !radiant && snapshot.hellfire && snapshot.blaze;
+    status.textContent = legacy ? '광휘 시세 수집 대기 중 · 이관 전 겁화·작열 가격을 표시합니다.'
+      : snapshot.stale ? '갱신이 지연되어 마지막 저장 시세를 표시해요.' : '';
+    byId('market-basis').textContent = legacy ? '합성 비용은 이관 전 가격 기준 추정치입니다.' : '광휘 보석 레벨별 최저가';
+    byId('market-types').hidden = radiant;
     const selected = snapshot[kind] ? kind : 'prices';
     for (const button of byId('market-types').children) {
       button.disabled = !snapshot[button.dataset.kind];
       button.setAttribute('aria-pressed', button.dataset.kind === selected);
     }
-    byId('market-kind').textContent = kinds[selected];
+    byId('market-kind').textContent = radiant ? '광휘' : kinds[selected];
     byId('market-time').textContent = `${clock.format(snapshot.checkedAt)} 기준 (한국 시간) · 15분마다 갱신`;
     const levels = ascending ? [...marketLevels].reverse() : marketLevels;
     const closing = !snapshot.yesterday && marketLevels.some(level => snapshot.previousClose?.[selected]?.[level] > 0);

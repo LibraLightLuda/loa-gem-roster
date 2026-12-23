@@ -35,7 +35,7 @@ test('고정 등급의 이동 보석, 빈 슬롯 구매 및 성휘 합성은 정
   assert.deepEqual(remainingGems(star, fixed), [{ rank: 12, count: 1 }, { rank: 10, count: 1 }]);
 });
 
-test('성휘 1레벨로 11자리를 확보한 뒤 남는 광휘 10레벨로 성휘 2레벨 합성', () => {
+test('성휘 11레벨로 11자리를 확보한 뒤 남는 광휘 10레벨로 성휘 12레벨 합성', () => {
   const gems = quantity => [{ type: '겁화', level: 10, quantity }];
   assert.equal(calculate(gems(32)).floor, 10);
   assert.deepEqual(calculate(gems(33)).slots, Array(11).fill(11));

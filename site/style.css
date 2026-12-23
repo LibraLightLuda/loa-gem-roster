@@ -128,15 +128,15 @@ h1 { font-size: clamp(1.875rem, 4.2vw, 3.25rem); line-height: 1.24; letter-spaci
 .transfer-figure {
   display: grid;
   margin-bottom: 16px;
-  grid-template-columns: auto minmax(0, 340px);
+  grid-template-columns: repeat(2, minmax(0, 340px));
   align-items: center;
   justify-content: center;
   min-width: 0;
   gap: 24px;
   text-align: center;
 }
-.transfer-figure figcaption { color: var(--secondary); font-size: .875rem; font-weight: 500; }
-.transfer-diagram { display: grid; grid-template-columns: minmax(0,1.65fr) auto minmax(0,1fr); align-items: center; gap: 8px; text-align: center; }
+.transfer-figure figcaption { grid-column: 1 / -1; color: var(--secondary); font-size: .875rem; font-weight: 500; }
+.transfer-diagram { display: grid; grid-template-columns: minmax(0,1.4fr) auto minmax(0,1fr); align-items: center; gap: 8px; text-align: center; }
 .diagram-step { display: grid; justify-items: center; gap: 4px; font-size: .875rem; word-break: keep-all; }
 .diagram-step b { color: var(--accent); white-space: nowrap; }
 .diagram-jewel {
@@ -147,7 +147,8 @@ h1 { font-size: clamp(1.875rem, 4.2vw, 3.25rem); line-height: 1.24; letter-spaci
 }
 .diagram-materials { width: 100%; gap: 4px; }
 .diagram-jewel img { width: min(30%, 48px); height: auto; object-fit: contain; }
-.diagram-star { width: 48px; color: var(--accent); font-size: 2.25rem; line-height: 1; }
+.diagram-star { width: 48px; }
+.diagram-star img { width: 100%; }
 .diagram-arrow { color: var(--muted); font-size: 1.25rem; }
 
 .message { margin-top: 8px; padding: 8px 12px; border-inline-start: 2px solid var(--accent); background: var(--tint); color: var(--ink); font-size: .875rem; overflow-wrap: anywhere; }
@@ -257,8 +258,7 @@ h1 { font-size: clamp(1.875rem, 4.2vw, 3.25rem); line-height: 1.24; letter-spaci
 .slot.empty .slot-name { color: var(--muted); }
 .gem-icon { flex: none; width: 24px; height: 24px; object-fit: contain; }
 .slot .gem-icon { width: 48px; height: 48px; font-size: 2.6rem; }
-.empty-icon, .star-icon { display: inline-grid; place-items: center; font-size: 1.45rem; font-style: normal; line-height: 1; }
-.star-icon { color: var(--accent-hover); }
+.empty-icon { display: inline-grid; place-items: center; font-size: 1.45rem; font-style: normal; line-height: 1; }
 .slot.empty .empty-icon { color: var(--control-line); font-size: 1.875rem; }
 .slot.contributed { border-color: #637d8f; }
 .slot.lowered { border-color: #8e6366; }
@@ -559,13 +559,13 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
   .hero { grid-template-columns: minmax(0,1fr); gap: 12px; padding-block: 16px 12px; }
   .hero h1 { margin-top: 4px; }
   .search input, .search button { padding-inline: 8px; }
-  .transfer-figure { grid-area: auto; grid-template-columns: minmax(0,.8fr) minmax(0,2fr); align-items: center; gap: 8px; padding: 8px 0; }
+  .transfer-figure { grid-area: auto; grid-template-columns: minmax(0,1fr); align-items: center; gap: 12px; padding: 8px 0; }
   .transfer-figure figcaption { font-size: .8125rem; word-break: keep-all; }
   .transfer-diagram { gap: 4px; }
   .diagram-step { gap: 4px; font-size: .6875rem; }
   .diagram-jewel { min-height: 32px; }
   .diagram-star { width: 32px; border-radius: 6px; }
-  .diagram-star { font-size: 1.45rem; }
+
   .diagram-arrow { font-size: 1rem; }
   .loadout, .combine-impact { padding: 12px; }
   .plan { font-size: .8125rem; gap: 4px 12px; }

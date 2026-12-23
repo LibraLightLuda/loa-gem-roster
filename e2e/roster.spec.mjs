@@ -56,6 +56,16 @@ test.beforeEach(async ({ page }) => {
 
 test.afterEach(async ({ page }) => expect(runtimeErrors.get(page)).toEqual([]));
 
+test('radiant quotes replace both legacy price filters and icons', async ({ page }) => {
+  await page.route('**/api/gem-prices', route => route.fulfill({ json: {
+    prices, kind: 'radiant', checkedAt: Date.now(),
+  } }));
+  await page.click('#market-link');
+  await expect(page.locator('#market-kind')).toHaveText('광휘');
+  await expect(page.locator('#market-types')).toBeHidden();
+  await expect(page.locator('#market-rows img[src*="radiant-"]')).toHaveCount(5);
+});
+
 test('market tab compares matching minutes, sorts, filters and reuses the same snapshot', async ({ page }, info) => {
   const checkedAt = Date.UTC(2026, 11, 21, 6, 15);
   const hellfire = prices.slice();
@@ -280,6 +290,40 @@ test('initial screen and example loadout', async ({ page }, info) => {
   await capture(page, info, '02-example');
 });
 
+test('shared board uses official gem icons, blocks sibling merges and supports manual stars', async ({ page }, info) => {
+  const name = '공용대표';
+  let queries = 0;
+  await page.route('**/api/roster?*', route => {
+    queries++;
+    return route.fulfill({ json: { name, shared: true, members: [name, '공용부캐'], server: '루페온',
+      rosterKnown: true, unavailable: [], characters: [character(name, [gem('성휘', 11, 6), gem('성휘', 12, 1), gem('광휘', 10, 4)])] } });
+  });
+  await search(page, name);
+  await expect(page.locator('#coverage')).toHaveText('11 / 11');
+  await expect(page.locator('#score-number')).toHaveText('1,175');
+  await expect(page.locator('#inventory-count')).toHaveText('10광휘 ×28');
+  await expect(page.locator('#slots img[src$="star-12.png"]')).toHaveCount(1);
+  await expect(page.locator('#slots img[src$="star-11.png"]')).toHaveCount(6);
+  await expect(page.locator('#slots img[src$="radiant-10.png"]')).toHaveCount(4);
+  await expect(page.locator('#summary')).toContainText('공용 슬롯');
+  await page.click('#combine > summary');
+  await combine(page, '공용부캐');
+  await expect(page.locator('#combine-status')).toContainText('한 번만');
+  expect(queries).toBe(1);
+  await page.click('#inventory > summary');
+  await page.selectOption('#inventory-mode', '성휘');
+  await expect(page.locator('#inventory-charts')).toContainText('성휘 12레벨');
+  await page.click('#manual-link');
+  const row = page.locator('.manual-row').first();
+  await row.locator('select').first().selectOption('성휘');
+  await expect(row.locator('select').last().locator('option')).toHaveText(['11레벨', '12레벨']);
+  await row.locator('select').last().selectOption('12');
+  await expect(row.locator('img')).toHaveAttribute('src', /star-12.png/);
+  await expect.poll(() => page.locator('#slots img, .manual-row img, #rules img').evaluateAll(images =>
+    images.every(img => img.complete && img.naturalWidth === 64))).toBe(true);
+  await capture(page, info, 'shared-board');
+});
+
 test('roster, source gems, recent search, peak minimum, purchase targets', async ({ page }, info) => {
   await search(page);
   await expect(page.locator('#score-number')).toHaveText('1,090');
@@ -300,9 +344,9 @@ test('roster, source gems, recent search, peak minimum, purchase targets', async
 
   await page.getByText('추천 구매와 목표 보석 계산', { exact: true }).click();
   await expect(page.locator('#purchase-upgrade .purchase-rank strong')).toHaveText(['광휘 9레벨', '광휘 10레벨']);
-  await expect(page.locator('#purchase-options li').first().locator('.purchase-icons img')).toHaveCount(3);
+  await expect(page.locator('#purchase-options li').first().locator('.purchase-icons img')).toHaveAttribute('src', /radiant-/);
   await page.locator('#target-rank').selectOption('11');
-  await expect(page.locator('#target-visual')).toContainText('성휘 1레벨');
+  await expect(page.locator('#target-visual')).toContainText('성휘 11레벨');
   await expect(page.locator('#target-ready')).toHaveText('0/11슬롯');
   await expect(page.locator('#target-after-slots .added')).toHaveCount(11);
   await page.locator('#target-rank').selectOption('9');
@@ -346,7 +390,7 @@ test('roster, source gems, recent search, peak minimum, purchase targets', async
 });
 
 test('conversion table keeps characters in view during touch and mouse scrolling', async ({ page }, info) => {
-  await expect(page.locator('#rules a')).toHaveAttribute('href', 'https://lostark.game.onstove.com/News/Notice/Views/13608');
+  await expect(page.locator('#rules a')).toHaveAttribute('href', 'https://lostark.game.onstove.com/News/Notice/Views/13623');
   await search(page, transfer);
   await expect(page.locator('#summary')).toContainText('귀속 광휘 8레벨 → 거래 가능 광휘 7레벨');
   await expect(page.locator('#summary')).toContainText('불명 2개 제외');
@@ -469,7 +513,7 @@ test('limit priority to two gems and balance nine without losing slots', async (
   await count.selectOption('2');
   await expect(page.locator('#peak-hint')).toContainText('나머지 9개');
   await expect(page.locator('#slots')).toBeVisible();
-  await expect(page.locator('#slots .priority .slot-name')).toHaveText(['성휘 2레벨', '성휘 2레벨']);
+  await expect(page.locator('#slots .priority .slot-name')).toHaveText(['성휘 12레벨', '성휘 12레벨']);
   await expect(page.locator('#slots .high:not(.priority)')).toHaveCount(3);
   await expect(page.locator('#score-number')).toHaveText('1,160');
   await expect(page.locator('#purchase-options')).toContainText('1,170점');

@@ -1,6 +1,6 @@
-import { prepareInventory, rankLabel, transferRank } from './calculator.mjs?v=1.18.0';
+import { prepareInventory, rankLabel, transferRank } from './calculator.mjs?v=1.25.0';
 
-export const gemTypes = ['겁화', '작열', '광휘', '멸화', '홍염', '성휘'];
+export const gemTypes = ['광휘', '성휘', '겁화', '작열', '멸화', '홍염'];
 
 // Work in whole level-one units so equivalent inventories compare exactly.
 const unitsPerTen = 3 ** 9;
@@ -30,11 +30,12 @@ export function inventoryStats(gems, mode, prices) {
     });
   } else {
     for (const gem of selected) {
-      if (transferRank(gem) === null) continue;
+      const rank = transferRank(gem);
+      if (rank === null) continue;
       const count = gem.quantity ?? 1;
       const level = gem.adjustment === 'bound8' ? 8 : gem.level;
       add(types, gem.type, count);
-      add(levels, gem.type === '성휘' ? 10 + level : level, count);
+      add(levels, gem.type === '성휘' ? rank : level, count);
     }
   }
   const total = [...levels.values()].reduce((sum, count) => sum + count, 0);

@@ -1,13 +1,15 @@
 export const SLOT_COUNT = 11;
 export const MAX_RANK = 12;
-const rating = rank => rank > 10 ? `성휘 ${rank - 10}레벨` : `광휘 ${rank}레벨`;
+const rating = rank => `${rank > 10 ? '성휘' : '광휘'} ${rank}레벨`;
 export const rankLabel = rank => rank ? rating(rank) : '빈 슬롯';
 
 export function transferRank({ type, level, quantity = 1 }) {
-  if (!Number.isInteger(level) || level < 1 || level > (type === '성휘' ? 2 : 10)
+  if (!Number.isInteger(level) || level < 1
     || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 999999) return null;
+  // Accept pre-release 1/2 values from older clients, but use official 11/12 everywhere else.
+  if (type === '성휘') return level <= 2 ? 10 + level : [11, 12].includes(level) ? level : null;
+  if (level > 10) return null;
   if (type === '멸화' || type === '홍염') return Math.max(0, level - 2);
-  if (type === '성휘') return 10 + level;
   if (['겁화', '작열', '광휘'].includes(type)) return level;
   return null;
 }
