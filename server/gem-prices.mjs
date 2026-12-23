@@ -13,8 +13,9 @@ function parseQuotes(html) {
   // The market now embeds the visible gem quotes in the page's serialized data.
   const quotes = html.replaceAll('\\"', '"').match(/"gemPrices":\{"quotes":(\[[^\]]*\])/);
   if (quotes) {
-    for (const { key, buyPrice, previousPrice } of JSON.parse(quotes[1])) {
-      const match = /^gem:(hellfire|blaze)-(10|[1-9])$/.exec(key);
+    for (const { key, icon, buyPrice, previousPrice } of JSON.parse(quotes[1])) {
+      const iconNumber = Number(icon?.match(/\/use_13_(4[6-9]|5[0-5])\.png(?:\?|$)/)?.[1]);
+      const match = iconNumber ? [key, 'radiant', iconNumber - 45] : /^gem:(radiant|hellfire|blaze)-(10|[1-9])$/.exec(key);
       if (!match || !Number.isSafeInteger(buyPrice) || buyPrice <= 0) continue;
       const [, type, level] = match;
       levels[Number(level)].set(type, buyPrice);
@@ -23,6 +24,7 @@ function parseQuotes(html) {
         closing[Number(level)].set(type, previousPrice);
       }
     }
+    if (levels.some(level => level.has('radiant'))) return radiantQuotes(levels, closing);
     const result = quoteSet(levels);
     result.previousClose = {
       prices: closing.map((prices, index) => index && prices.size === 2 ? Math.min(...prices.values()) : null),
@@ -31,9 +33,9 @@ function parseQuotes(html) {
     };
     return result;
   }
-  const rows = html.matchAll(/<button\b[^>]*\btitle="(10|[1-9])레벨 (겁화|작열)의 보석 일별 시세 차트 펼치기"[^>]*>([\s\S]*?)<\/button>/g);
+  const rows = html.matchAll(/<button\b[^>]*\btitle="(10|[1-9])레벨 (광휘|겁화|작열)의 보석 일별 시세 차트 펼치기"[^>]*>([\s\S]*?)<\/button>/g);
   for (const [, level, name, row] of rows) {
-    const type = name === '겁화' ? 'hellfire' : 'blaze';
+    const type = name === '광휘' ? 'radiant' : name === '겁화' ? 'hellfire' : 'blaze';
     const match = row.match(/title="현재 즉시구매 최저가">([\d,]+)/);
     const price = Number(match?.[1].replaceAll(',', ''));
     if (Number.isSafeInteger(price) && price > 0) {
@@ -41,7 +43,13 @@ function parseQuotes(html) {
       prices.set(type, Math.min(price, prices.get(type) ?? Infinity));
     }
   }
-  return quoteSet(levels);
+  return levels.some(level => level.has('radiant')) ? radiantQuotes(levels, closing) : quoteSet(levels);
+}
+
+function radiantQuotes(levels, closing) {
+  if (levels.slice(1).some(prices => !prices.has('radiant'))) throw new Error('Incomplete radiant prices');
+  return { kind: 'radiant', prices: levels.map(prices => prices.get('radiant') ?? 0),
+    previousClose: { prices: closing.map(prices => prices.get('radiant') ?? null) } };
 }
 
 function quoteSet(levels) {
@@ -97,10 +105,12 @@ export async function gemPrices(db, { fetchPage = fetch, now = Date.now(), sched
     cached = await read();
   }
   if (!cached?.prices) return null;
+  const current = JSON.parse(cached.quotes);
+  const yesterday = cached.yesterday && JSON.parse(cached.yesterday);
   return {
-    ...JSON.parse(cached.quotes), prices: JSON.parse(cached.prices), checkedAt: cached.checked_at,
+    ...current, prices: JSON.parse(cached.prices), checkedAt: cached.checked_at,
     stale: now - cached.checked_at >= interval + (scheduled ? 2 * minute : 0),
-    yesterday: cached.yesterday ? { ...JSON.parse(cached.yesterday), checkedAt: cached.yesterday_at } : null,
+    yesterday: yesterday && yesterday.kind === current?.kind ? { ...yesterday, checkedAt: cached.yesterday_at } : null,
     firstAt: cached.first_at,
   };
 }

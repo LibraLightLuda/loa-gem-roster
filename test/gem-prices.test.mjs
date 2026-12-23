@@ -11,6 +11,23 @@ function marketHtml(step) {
   }).join('')).join('');
 }
 
+test('광휘 전용 시세와 전일 마감가는 이관 전 겁화·작열 이력과 섞지 않는다', async () => {
+  const db = localDatabase();
+  const quotes = Array.from({ length: 10 }, (_, i) => ({ key: 'gem:new-' + (i + 1),
+    icon: '/efui_iconatlas/use/use_13_' + (46 + i) + '.png', buyPrice: 1000 + i, previousPrice: 900 + i }));
+  const now = 86400000;
+  await refreshMarket(db, { now, fetchPage: async () => new Response(marketHtml(100)) });
+  const html = () => JSON.stringify({ gemPrices: { quotes } });
+  const snapshot = await gemPrices(db, { now: now * 2, fetchPage: async () => new Response(html()) });
+  assert.equal(snapshot.kind, 'radiant');
+  assert.equal(snapshot.prices[10], 1009);
+  assert.equal(snapshot.previousClose.prices[10], 909);
+  assert.equal(snapshot.yesterday, null);
+  assert.equal(snapshot.hellfire, undefined);
+  quotes.pop();
+  assert.throws(() => parseGemPrices(html()), /Incomplete/);
+});
+
 test('4티어 겁화·작열 양쪽의 레벨별 최저가 중 작은 금액을 사용', () => {
   const html = marketHtml(1000);
   assert.equal(parseGemPrices(html)[10], 10000);
