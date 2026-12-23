@@ -17,7 +17,7 @@ export async function cachedProfile(db, name, load, { now = Date.now() } = {}) {
       try {
         const profile = await load(name);
         await db.prepare("UPDATE profile_cache SET status = 'ready', profile = ?, expires_at = ? WHERE name = ? AND status = 'pending' AND expires_at = ?")
-          .bind(JSON.stringify(profile), now + PROFILE_TTL, name, expires).run();
+          .bind(JSON.stringify(profile), now + (profile?.awaitingUpdate ? ERROR_TTL : PROFILE_TTL), name, expires).run();
         return profile;
       } catch (error) {
         await db.prepare("UPDATE profile_cache SET status = 'error', expires_at = ? WHERE name = ? AND status = 'pending' AND expires_at = ?")

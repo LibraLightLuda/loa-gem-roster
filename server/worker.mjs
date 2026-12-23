@@ -35,7 +35,8 @@ export default {
       } : undefined;
       const roster = await lookup(name, { db: env.DB, loadProfile });
       if (!roster) return error('캐릭터를 찾을 수 없습니다. 닉네임을 확인해 주세요.', 404);
-      if (roster.unsupported) return error('전투정보실 보석 형식이 바뀌었거나 보석 공유가 감지되었습니다. 중복 합산을 막기 위해 자동 계산을 잠시 멈췄습니다. 직접 입력으로 계산할 수 있습니다.', 503);
+      if (roster.awaitingUpdate) return error('공식 전투정보실에 아직 최신 캐릭터 정보가 없습니다. 같은 원정대에서 정보가 갱신된 다른 캐릭터로 검색하거나 잠시 후 다시 시도해 주세요.', 409);
+      if (roster.unsupported) return error('전투정보실의 보석 슬롯을 확인할 수 없습니다. 보석 직접 입력으로 계산해 주세요.', 503);
       return Response.json(roster, {
         headers: { ...headers, 'Cache-Control': 'no-store' },
       });

@@ -4,11 +4,61 @@ const base = 'https://lostark.game.onstove.com/Profile/Character/';
 export const validName = /^[\p{L}\p{N}]{1,20}$/u;
 const clean = value => value.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 
+// GrowthGem is the roster's shared board. Skill tooltips repeat its gems and
+// can also contain character-bound gems that aren't available for synthesis.
+function sharedBoard(html) {
+  const field = /"GrowthGem"\s*:\s*\[/.exec(html);
+  if (!field) return null;
+  const start = field.index + field[0].length - 1;
+  const tokens = /"(?:[^"\\]|\\.)*"|\[|\]/g;
+  tokens.lastIndex = start;
+  let depth = 0;
+  let token;
+  while ((token = tokens.exec(html))) {
+    if (token[0] === '[') depth++;
+    if (token[0] === ']' && --depth === 0) {
+      return JSON.parse(html.slice(start, tokens.lastIndex));
+    }
+  }
+  throw new Error('Incomplete GrowthGem');
+}
+
+function parseBoard(slots) {
+  const gems = [];
+  const seen = new Set();
+  let excluded = 0;
+  let unknown = 0;
+  for (const slot of slots) {
+    const index = slot?.SlotIndex;
+    if (!Number.isInteger(index) || index < 0 || index >= 11 || seen.has(index)) return { unsupported: true };
+    seen.add(index);
+    if (slot.IsEmpty === true) continue;
+    const fields = Object.values(slot.Tooltip ?? {});
+    const text = type => fields.filter(field => field?.type === type && typeof field.value === 'string')
+      .map(field => clean(field.value)).join(' ');
+    const title = text('NameTagBox');
+    const trade = text('MultiTextBox');
+    const match = title.match(/^(\d+)레벨\s*(광휘|성휘|겁화|작열)의\s*보석(?=\s|\(|$)/);
+    const level = slot.Level;
+    const type = match?.[2] === '성휘' ? '성휘' : '광휘';
+    if (/귀속/.test(title) || /거래\s*불가|귀속/.test(trade) || /(?:캐릭터|원정대)\s*귀속/.test(text('SingleTextBox'))) {
+      excluded++;
+    } else if (!match || level !== Number(match[1]) || level < 1 || level > 12
+      || (level > 10) !== (type === '성휘') || !/거래\s*가능/.test(trade)) {
+      unknown++;
+    } else {
+      gems.push({ type, level });
+    }
+  }
+  return { gems, excluded, unknown, unsupported: false };
+}
+
 export function parseProfile(html) {
+  if (/최신화된 캐릭터 정보가 존재하지 않습니다/.test(html)) return { awaitingUpdate: true };
   if (/캐릭터 정보가 없습니다\./.test(html)) return null;
   const server = html.match(/class="profile-character-info__server"[^>]*>\s*@([^<]+)/)?.[1].trim();
   const name = html.match(/class="profile-character-info__name"[^>]*>([^<]+)/)?.[1].trim();
-  if (!name || !server || !html.includes('id="profile-jewel"')) throw new Error('프로필 형식 변경');
+  if (!name || !server) throw new Error('프로필 형식 변경');
   const levelText = html.match(/<span>\s*장착 아이템 레벨\s*<\/span>\s*<span>([^]*?)<\/span>/)?.[1] ?? '';
   const itemLevel = clean(levelText).replace(/^Lv\.\s*/, '');
 
@@ -20,6 +70,13 @@ export function parseProfile(html) {
       if (validName.test(match[1])) characters.push(match[1]);
     }
   }
+
+  const identity = { name, server, itemLevel: /^\d[\d,]*(?:\.\d+)?$/.test(itemLevel) ? itemLevel : null,
+    roster: roster && characters.length ? [...new Set(characters)] : [name],
+    rosterKnown: Boolean(roster && characters.length) };
+  const board = sharedBoard(html);
+  if (board) return { ...identity, shared: true, ...parseBoard(board) };
+  if (!html.includes('id="profile-jewel"')) return { ...identity, unsupported: true };
 
   const tooltips = new Map();
   for (const match of html.matchAll(/^ {4}"([\w]+Gem_\d+)":\s*(\{[\s\S]*?^ {4}\})/gm)) {
@@ -57,9 +114,7 @@ export function parseProfile(html) {
     || !html.includes('class="jewel-effect__wrap"')
     || gems.some(gem => gem.type === '성휘')
     || (gems.length > 0 && gems.every(gem => gem.type === '광휘') && !html.includes('조율된 보석은 보석 프리셋'));
-  return { name, server, itemLevel: /^\d[\d,]*(?:\.\d+)?$/.test(itemLevel) ? itemLevel : null,
-    roster: roster && characters.length ? [...new Set(characters)] : [name],
-    rosterKnown: Boolean(roster && characters.length), gems, excluded, unknown, unsupported };
+  return { ...identity, gems, excluded, unknown, unsupported };
 }
 
 export async function getProfile(name, fetchPage = fetch) {
@@ -76,6 +131,13 @@ export async function lookup(name, { db, fetchPage = fetch, loadProfile, deadlin
   const get = loadProfile ?? (db ? character => cachedProfile(db, character, load) : load);
   const selected = await get(name);
   if (!selected) return null;
+  if (selected.awaitingUpdate || selected.unsupported) return selected;
+  if (selected.shared) {
+    const { name, server, itemLevel, gems, excluded, unknown, rosterKnown, roster } = selected;
+    return { name, server, rosterKnown, shared: true, members: roster,
+      characters: [{ name, itemLevel, gems, excluded, unknown }],
+      unavailable: [], updated: new Date().toISOString() };
+  }
   const pending = selected.roster.filter(character => character !== selected.name);
   const unavailable = [];
   const all = [selected];
@@ -84,7 +146,7 @@ export async function lookup(name, { db, fetchPage = fetch, loadProfile, deadlin
       const character = pending.shift();
       try {
         const profile = await get(character);
-        if (!profile || profile.server !== selected.server) unavailable.push(character);
+        if (!profile || profile.server !== selected.server || profile.shared) unavailable.push(character);
         else all.push(profile);
       } catch {
         unavailable.push(character);
